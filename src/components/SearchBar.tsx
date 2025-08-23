@@ -79,12 +79,12 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
           gap: '20px',
           padding: '20px',
-          backgroundColor: '#f8fafc',
+          backgroundColor: '#f0fdf4',
           borderRadius: '15px',
-          border: '1px solid #e2e8f0'
+          border: '2px solid #bbf7d0'
         }}>
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#4a5568' }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#166534' }}>
               Location
             </label>
             <input
@@ -95,15 +95,16 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
               style={{
                 width: '100%',
                 padding: '10px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #bbf7d0',
                 borderRadius: '8px',
-                fontSize: '14px'
+                fontSize: '14px',
+                backgroundColor: 'white'
               }}
             />
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#4a5568' }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#166534' }}>
               Price Range
             </label>
             <select
@@ -112,9 +113,10 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
               style={{
                 width: '100%',
                 padding: '10px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #bbf7d0',
                 borderRadius: '8px',
-                fontSize: '14px'
+                fontSize: '14px',
+                backgroundColor: 'white'
               }}
             >
               <option value="">Any Price</option>
@@ -125,7 +127,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#4a5568' }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#166534' }}>
               Min Rooms
             </label>
             <input
@@ -136,15 +138,16 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
               style={{
                 width: '100%',
                 padding: '10px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #bbf7d0',
                 borderRadius: '8px',
-                fontSize: '14px'
+                fontSize: '14px',
+                backgroundColor: 'white'
               }}
             />
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#4a5568' }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#166534' }}>
               Max Rooms
             </label>
             <input
@@ -155,37 +158,41 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onClear }) => {
               style={{
                 width: '100%',
                 padding: '10px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #bbf7d0',
                 borderRadius: '8px',
-                fontSize: '14px'
+                fontSize: '14px',
+                backgroundColor: 'white'
               }}
             />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <label style={{ fontWeight: '600', color: '#4a5568' }}>Amenities</label>
+            <label style={{ fontWeight: '600', color: '#166534' }}>Amenities</label>
             <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px', color: '#166534' }}>
                 <input
                   type="checkbox"
                   checked={filters.hasPool || false}
                   onChange={(e) => handleFilterChange('hasPool', e.target.checked)}
+                  style={{ accentColor: '#16a34a' }}
                 />
                 Pool
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px', color: '#166534' }}>
                 <input
                   type="checkbox"
                   checked={filters.hasGym || false}
                   onChange={(e) => handleFilterChange('hasGym', e.target.checked)}
+                  style={{ accentColor: '#16a34a' }}
                 />
                 Gym
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '14px', color: '#166534' }}>
                 <input
                   type="checkbox"
                   checked={filters.hasSpa || false}
                   onChange={(e) => handleFilterChange('hasSpa', e.target.checked)}
+                  style={{ accentColor: '#16a34a' }}
                 />
                 Spa
               </label>

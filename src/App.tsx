@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import SearchBar from './components/SearchBar';
 import HotelCard from './components/HotelCard';
 import { Hotel, SearchFilters } from './types/hotel';
@@ -10,13 +10,9 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchPerformed, setSearchPerformed] = useState(false);
 
-  const hotelService = new MockHotelService();
+  const hotelService = useMemo(() => new MockHotelService(), []);
 
-  useEffect(() => {
-    loadAllHotels();
-  }, []);
-
-  const loadAllHotels = async () => {
+  const loadAllHotels = useCallback(async () => {
     setLoading(true);
     try {
       const allHotels = await hotelService.getAllHotels();
@@ -27,7 +23,11 @@ const App: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [hotelService]);
+
+  useEffect(() => {
+    loadAllHotels();
+  }, [loadAllHotels]);
 
   const handleSearch = async (query: string, filters: SearchFilters) => {
     setLoading(true);
@@ -80,14 +80,20 @@ const App: React.FC = () => {
           fontSize: '3rem', 
           fontWeight: '700', 
           marginBottom: '10px',
-          textShadow: '0 4px 8px rgba(0,0,0,0.3)'
+          textShadow: '0 4px 8px rgba(0,0,0,0.3)',
+          background: 'linear-gradient(135deg, #ffffff 0%, #e0f2e1 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          backgroundClip: 'text'
         }}>
-          🏨 Hotel Search
+          GREENLAND
         </h1>
         <p style={{ 
+          fontFamily: 'cursive',
           fontSize: '1.2rem', 
-          opacity: '0.9',
-          textShadow: '0 2px 4px rgba(0,0,0,0.3)'
+          opacity: '0.95',
+          textShadow: '0 2px 4px rgba(0,0,0,0.3)',
+          color: '#f0fdf4'
         }}>
           Find your perfect stay from our curated collection of hotels
         </p>
@@ -102,7 +108,7 @@ const App: React.FC = () => {
           textAlign: 'center', 
           marginTop: '40px', 
           color: 'white',
-          opacity: '0.8'
+          opacity: '0.9'
         }}>
           <p>Found {filteredHotels.length} hotel{filteredHotels.length !== 1 ? 's' : ''}</p>
         </div>
