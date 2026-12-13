@@ -45,7 +45,7 @@ Each plan has a **base price per night** and a list of **price options**. Each o
 | Discount % | Taken off the base price per night |
 | Note | Optional extra shown under the option, for example "Late check-out included" |
 
-A stay gets the option with the highest "From nights" it reaches. The first option sets the plan's minimum stay. For example, the Romantic Weekend starts at 2 nights, so 1-night requests are refused.
+A stay gets the option with the highest "From nights" it reaches. The first option sets the plan's minimum stay. For example, if a plan's first option starts at 2 nights, 1-night requests are refused.
 
 ## Where things are stored
 
