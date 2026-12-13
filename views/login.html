@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin sign in | Greenland</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--sage); }
+    .login { width: min(420px, 100%); background: var(--birch); border-radius: 24px; padding: 40px 36px; border: 1px solid var(--sage-deep); }
+    .login .brand { margin-bottom: 20px; }
+    .login h1 { font-size: 2rem; }
+    .login .btn { width: 100%; margin-top: 8px; }
+    .back { display: block; text-align: center; margin-top: 20px; font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <main class="login">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c7 3 11 9 11 15 0 6-5 11-11 11S5 24 5 18C5 12 9 6 16 3z" fill="#4e7a5a"/><path d="M16 8v21M16 15l-5-4M16 20l6-5" stroke="#f7f9f4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      <span>Greenland</span>
+    </a>
+    <h1>Admin sign in</h1>
+    <form id="login-form">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="status" aria-live="polite"></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <a class="back" href="/">Back to the website</a>
+  </main>
+  <script type="module">
+    import { api } from '/js/common.js';
+    const form = document.getElementById('login-form');
+    const status = document.getElementById('status');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = '';
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      try {
+        await api('/api/login', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+        location.href = '/admin';
+      } catch (err) {
+        status.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'notice error';
+        p.textContent = err.message;
+        status.append(p);
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

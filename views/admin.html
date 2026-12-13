@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin | Greenland</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/admin">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c7 3 11 9 11 15 0 6-5 11-11 11S5 24 5 18C5 12 9 6 16 3z" fill="#4e7a5a"/><path d="M16 8v21M16 15l-5-4M16 20l6-5" stroke="#f7f9f4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        <span>Greenland admin</span>
+      </a>
+      <nav class="nav" aria-label="Admin">
+        <a href="/" target="_blank" rel="noopener">View website</a>
+        <button class="btn btn-quiet btn-small" type="button" id="sign-out">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap admin-main">
+    <div class="tabs" role="tablist" aria-label="Admin sections">
+      <button role="tab" id="tab-details" aria-controls="panel" data-tab="details">Suite details</button>
+      <button role="tab" id="tab-photos" aria-controls="panel" data-tab="photos">Photos</button>
+      <button role="tab" id="tab-plans" aria-controls="panel" data-tab="plans">Plans and prices</button>
+      <button role="tab" id="tab-requests" aria-controls="panel" data-tab="requests">Booking requests <span class="badge" id="new-count" hidden></span></button>
+    </div>
+    <section id="panel" role="tabpanel" tabindex="-1"></section>
+  </main>
+
+  <div class="save-bar" id="save-bar" hidden>
+    <div class="wrap">
+      <p id="save-message">You have unsaved changes.</p>
+      <div>
+        <button class="btn btn-quiet btn-small" type="button" id="discard">Discard changes</button>
+        <button class="btn btn-small" type="button" id="save">Save changes</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

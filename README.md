@@ -1,182 +1,100 @@
-# Hotel Search App
+# Greenland: luxury suites website
 
-A modern React TypeScript application for searching and browsing hotels with a beautiful, responsive UI. The app includes mock MongoDB-like functionality that can easily be replaced with real database connections.
+A website template for **Greenland**, a small luxury suites property. It has three parts:
 
-## Features
+1. **Home page** (`/`): name, tagline, description, highlights, a photo gallery with a lightbox, and a preview of the plans.
+2. **Booking page** (`/booking`): guests pick a plan and see what it includes and every price option (discounts for longer stays). They choose dates, see the total, and send a booking request.
+3. **Admin panel** (`/admin`): only for the signed-in admin. You can edit all text and contact details, upload and arrange photos, add and edit plans, prices and discount options, and manage booking requests.
 
-- **Hotel Search**: Search hotels by name or location
-- **Advanced Filtering**: Filter by amenities, price range, room count, and more
-- **Responsive Design**: Modern, mobile-friendly interface
-- **Hotel Details**: Comprehensive hotel information including:
-  - Name and location
-  - Website links (when available)
-  - Phone numbers
-  - Customizable details format (pool, gym, spa, rooms, etc.)
-- **Mock Data Service**: Simulates MongoDB operations for development
+Green, calm design with no build step. The frontend is plain HTML, CSS and JavaScript modules, served by a small Node.js (Express) server.
 
-## Hotel Data Structure
+## Run it locally
 
-Each hotel contains the following fields:
+Requires Node.js 18 or later.
 
-```typescript
-interface Hotel {
-  id: string;
-  name: string;
-  location: string;
-  website?: string;
-  phoneNumber?: string;
-  details: HotelDetails;
-  imageUrl?: string;
-  description?: string;
-}
-
-interface HotelDetails {
-  pool?: boolean;
-  gym?: boolean;
-  spa?: boolean;
-  restaurant?: boolean;
-  bar?: boolean;
-  wifi?: boolean;
-  parking?: boolean;
-  roomService?: boolean;
-  numberOfRooms: number;
-  rating?: number;
-  priceRange?: 'budget' | 'mid-range' | 'luxury';
-  amenities?: string[];
-  [key: string]: any; // Custom additional properties
-}
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js (version 14 or higher)
-- npm or yarn
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd hotel-search-app
-```
-
-2. Install dependencies:
 ```bash
 npm install
-```
-
-3. Start the development server:
-```bash
 npm start
 ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000. The admin panel is at http://localhost:3000/admin.
 
-## Available Scripts
+In development, if `ADMIN_PASSWORD` is not set, you sign in with username `admin` and password `greenland-dev`. The server prints a warning when it uses this password.
 
-- `npm start` - Runs the app in development mode
-- `npm build` - Builds the app for production
-- `npm test` - Launches the test runner
-- `npm eject` - Ejects from Create React App (one-way operation)
+## Configure the admin login
 
-## Customizing Hotel Details Format
+Copy `.env.example` to `.env` and set your own values:
 
-The hotel details format is fully customizable. You can modify the `formatDetails` function in `src/components/HotelCard.tsx` to control how hotel information is displayed:
-
-```typescript
-const formatDetails = (details: Hotel['details']) => {
-  const detailItems = [];
-  
-  // Add your custom logic here
-  if (details.pool) detailItems.push({ label: 'Pool', value: 'Available' });
-  if (details.gym) detailItems.push({ label: 'Gym', value: 'Available' });
-  
-  // Add custom properties
-  if (details.customProperty) {
-    detailItems.push({ label: 'Custom Label', value: details.customProperty });
-  }
-  
-  return detailItems;
-};
+```env
+ADMIN_USER=admin
+ADMIN_PASSWORD=a-long-password-only-you-know
+NODE_ENV=production
+PORT=3000
 ```
 
-## Adding New Hotels
+With `NODE_ENV=production` the server refuses to start without `ADMIN_PASSWORD`, and the session cookie is only sent over HTTPS.
 
-You can add new hotels by modifying the `mockHotels` array in `src/data/mockHotels.ts`:
+## How pricing works
 
-```typescript
-{
-  id: '9',
-  name: 'New Hotel Name',
-  location: 'City, State',
-  website: 'https://example.com',
-  phoneNumber: '+1 (555) 000-0000',
-  details: {
-    pool: true,
-    gym: false,
-    numberOfRooms: 100,
-    // ... other details
-  }
-}
-```
+Each plan has a **base price per night** and a list of **price options**. Each option has:
 
-## Replacing Mock Service with Real MongoDB
+| Field | Meaning |
+| --- | --- |
+| Name | Shown to guests, for example "Three nights or more" |
+| From nights | The option applies when the stay is at least this many nights |
+| Discount % | Taken off the base price per night |
+| Note | Optional extra shown under the option, for example "Late check-out included" |
 
-The app uses a `MockHotelService` class that simulates MongoDB operations. To connect to a real MongoDB database:
+A stay gets the option with the highest "From nights" it reaches. The first option sets the plan's minimum stay. For example, the Romantic Weekend starts at 2 nights, so 1-night requests are refused.
 
-1. Replace the mock service with real database calls
-2. Update the service methods to use MongoDB queries
-3. The interface remains the same, so no component changes are needed
+## Where things are stored
 
-Example MongoDB integration:
+| What | Where |
+| --- | --- |
+| Template content (used on first run and by "Restore template content") | `data/default-content.json` |
+| Live content edited in the admin panel | `data/content.json` (created automatically, not in git) |
+| Booking requests | `data/booking-requests.json` (not in git) |
+| Uploaded photos | `uploads/` (not in git) |
+| Placeholder illustrations | `public/images/` |
 
-```typescript
-import { MongoClient } from 'mongodb';
+Back up `data/` and `uploads/` on your server. They hold everything the admin has changed.
 
-export class RealHotelService {
-  private client: MongoClient;
-  
-  async searchHotels(query: string, filters?: any): Promise<Hotel[]> {
-    const collection = this.client.db('hotels').collection('hotels');
-    // Implement real MongoDB queries here
-    return await collection.find({ /* your query */ }).toArray();
-  }
-}
-```
-
-## Project Structure
+## Project structure
 
 ```
-src/
-├── components/          # React components
-│   ├── HotelCard.tsx   # Individual hotel display
-│   └── SearchBar.tsx   # Search and filter interface
-├── data/               # Data and services
-│   └── mockHotels.ts   # Mock hotel data and service
-├── types/              # TypeScript interfaces
-│   └── hotel.ts        # Hotel data types
-├── App.tsx             # Main application component
-├── index.tsx           # Application entry point
-└── index.css           # Global styles
+server.js              Express server: API, admin sign-in, uploads, booking requests
+data/                  Content JSON (default + live) and booking requests
+public/
+  index.html           Home page
+  booking.html         Plans, prices and booking request form
+  css/style.css        Site theme (colours, type, layout)
+  css/admin.css        Admin panel styles
+  js/common.js         Shared helpers (API calls, price calculation)
+  js/home.js           Home page rendering
+  js/booking.js        Booking page logic
+  js/admin.js          Admin panel
+  images/              Placeholder landscape illustrations
+views/
+  login.html           Admin sign-in page
+  admin.html           Admin panel (only served to a signed-in admin)
+uploads/               Photos uploaded through the admin panel
 ```
 
-## Technologies Used
+## Changing the look
 
-- **React 18** - Modern React with hooks
-- **TypeScript** - Type-safe JavaScript
-- **CSS3** - Modern styling with CSS Grid and Flexbox
-- **Mock Service Pattern** - Simulated database operations
+All colours and fonts are CSS variables at the top of `public/css/style.css`:
 
-## Contributing
+- `--birch` page background, `--sage` soft panels, `--lichen` lines
+- `--fern` buttons and actions, `--pine` headings, `--ink` text
+- `--honey` small warm accent (focus rings, "new" badges)
+- Fonts: Marcellus (headings) and Nunito Sans (text), from Google Fonts
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+The arched photo frames are the `.arch` class.
 
-## License
+## Before going live
 
-This project is open source and available under the [MIT License](LICENSE).
+- Set a strong `ADMIN_PASSWORD` and run behind HTTPS.
+- Replace the placeholder illustrations with real photos in the admin panel (Photos tab).
+- Update the address, phone and email in the admin panel (Suite details tab).
+- Booking requests are stored on the server and shown in the admin panel. They are not sent by email yet. Hook up an email service in `server.js` (`POST /api/booking-requests`) if you want a notification for each request.
+- Admin sessions are kept in memory, so restarting the server signs the admin out. That is fine for a single server. Use a session store if you run several.

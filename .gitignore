@@ -1,1 +1,10 @@
-node_modules
+node_modules/
+.env
+
+# Live data written by the admin panel (the defaults live in data/default-content.json)
+data/content.json
+data/booking-requests.json
+
+# Photos uploaded through the admin panel
+uploads/*
+!uploads/.gitkeep
