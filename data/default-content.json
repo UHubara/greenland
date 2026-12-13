@@ -1,11 +1,11 @@
 {
   "site": {
     "name": "Greenland",
-    "tagline": "Private suites among the trees",
-    "intro": "Four quiet suites set in a walled garden, each with its own spa bath, terrace and view of the valley.",
-    "description": "Greenland is a small hideaway for couples who want a few days of real quiet. Each suite opens onto its own garden terrace, with a heated spa bath, a wide bed dressed in linen, and windows that frame the hills.\n\nBreakfast arrives at your door in a basket when you are ready for it. In the evening the garden is lit by lanterns, the pool stays warm until late, and the only sound is the wind in the pines.\n\nWe host a handful of guests at a time, so there is always room to be alone.",
-    "address": "Greenland Suites, Upper Galilee",
-    "phone": "+972 50-000-0000",
+    "tagline": "סוויטות פרטיות בין העצים",
+    "intro": "ארבע סוויטות שקטות בתוך גן מוקף חומה, ולכל אחת ג'קוזי, מרפסת ונוף אל העמק.",
+    "description": "גרינלנד הוא מקום מפלט קטן לזוגות שרוצים כמה ימים של שקט אמיתי. כל סוויטה נפתחת אל מרפסת גן פרטית, עם ג'קוזי מחומם, מיטה רחבה במצעי פשתן וחלונות שממסגרים את הגבעות.\n\nארוחת הבוקר מגיעה עד הדלת בסל, מתי שתרצו. בערב הגן מואר בפנסים, הבריכה נשארת חמה עד מאוחר, והקול היחיד הוא הרוח בין האורנים.\n\nאנחנו מארחים רק כמה זוגות בכל פעם, כך שתמיד יש מקום להיות לבד.",
+    "address": "גרינלנד סוויטות, הגליל העליון",
+    "phone": "050-000-0000",
     "email": "stay@greenland-suites.example",
     "currency": "₪",
     "checkIn": "15:00",
@@ -13,85 +13,85 @@
     "heroImage": "/images/hero-valley.svg"
   },
   "highlights": [
-    { "id": "h1", "title": "Your own spa bath", "text": "A heated jacuzzi in every suite, set by a window onto the garden." },
-    { "id": "h2", "title": "Breakfast at your door", "text": "A basket of local cheese, bread, fruit and coffee, whenever you wake up." },
-    { "id": "h3", "title": "A garden to yourself", "text": "Private terrace with loungers and a hammock under the pines." },
-    { "id": "h4", "title": "Heated pool", "text": "Shared with only three other suites, and open until midnight." }
+    { "id": "h1", "title": "ג'קוזי משלכם", "text": "ג'קוזי מחומם בכל סוויטה, ליד חלון שפונה אל הגן." },
+    { "id": "h2", "title": "ארוחת בוקר עד הדלת", "text": "סל עם גבינות מקומיות, לחם, פירות וקפה, מתי שתתעוררו." },
+    { "id": "h3", "title": "גן רק בשבילכם", "text": "מרפסת פרטית עם כיסאות נוח וערסל בצל האורנים." },
+    { "id": "h4", "title": "בריכה מחוממת", "text": "משותפת לשלוש סוויטות נוספות בלבד, ופתוחה עד חצות." }
   ],
   "gallery": [
-    { "id": "g1", "url": "/images/hero-valley.svg", "caption": "The view from the upper terrace" },
-    { "id": "g2", "url": "/images/garden-suite.svg", "caption": "Garden Suite" },
-    { "id": "g3", "url": "/images/forest-spa.svg", "caption": "Forest Spa Suite" },
-    { "id": "g4", "url": "/images/morning-terrace.svg", "caption": "Morning on the terrace" },
-    { "id": "g5", "url": "/images/pool-evening.svg", "caption": "The pool in the evening" },
-    { "id": "g6", "url": "/images/romantic-weekend.svg", "caption": "Lantern dinner in the garden" }
+    { "id": "g1", "url": "/images/hero-valley.svg", "caption": "הנוף מהמרפסת העליונה" },
+    { "id": "g2", "url": "/images/garden-suite.svg", "caption": "סוויטת הגן" },
+    { "id": "g3", "url": "/images/forest-spa.svg", "caption": "סוויטת הספא ביער" },
+    { "id": "g4", "url": "/images/morning-terrace.svg", "caption": "בוקר על המרפסת" },
+    { "id": "g5", "url": "/images/pool-evening.svg", "caption": "הבריכה בערב" },
+    { "id": "g6", "url": "/images/romantic-weekend.svg", "caption": "ארוחת ערב לאור פנסים בגן" }
   ],
   "plans": [
     {
       "id": "garden-suite",
-      "name": "Garden Suite",
-      "summary": "Our classic suite with a private terrace and spa bath.",
-      "description": "A bright suite of 45 m² opening onto a walled garden terrace. King bed, spa bath for two, rain shower and a small kitchenette.",
+      "name": "סוויטת הגן",
+      "summary": "הסוויטה הקלאסית שלנו, עם מרפסת פרטית וג'קוזי.",
+      "description": "סוויטה מוארת של 45 מ״ר שנפתחת אל מרפסת גן מוקפת חומה. מיטה זוגית רחבה, ג'קוזי זוגי, מקלחת גשם ומטבחון קטן.",
       "image": "/images/garden-suite.svg",
       "maxGuests": 2,
       "pricePerNight": 950,
       "includes": [
-        "Breakfast basket every morning",
-        "Private terrace with hammock",
-        "Heated spa bath for two",
-        "Access to the heated pool",
-        "Espresso machine and minibar",
-        "Free parking"
+        "סל ארוחת בוקר בכל בוקר",
+        "מרפסת פרטית עם ערסל",
+        "ג'קוזי זוגי מחומם",
+        "כניסה לבריכה המחוממת",
+        "מכונת אספרסו ומיני-בר",
+        "חניה חינם"
       ],
       "priceOptions": [
-        { "id": "gs1", "label": "One night", "minNights": 1, "discountPercent": 0, "note": "" },
-        { "id": "gs2", "label": "Two nights", "minNights": 2, "discountPercent": 10, "note": "" },
-        { "id": "gs3", "label": "Three nights or more", "minNights": 3, "discountPercent": 15, "note": "Late check-out included" },
-        { "id": "gs4", "label": "A full week", "minNights": 7, "discountPercent": 25, "note": "One spa treatment included" }
+        { "id": "gs1", "label": "לילה אחד", "minNights": 1, "discountPercent": 0, "note": "" },
+        { "id": "gs2", "label": "שני לילות", "minNights": 2, "discountPercent": 10, "note": "" },
+        { "id": "gs3", "label": "שלושה לילות ומעלה", "minNights": 3, "discountPercent": 15, "note": "כולל יציאה מאוחרת" },
+        { "id": "gs4", "label": "שבוע מלא", "minNights": 7, "discountPercent": 25, "note": "כולל טיפול ספא אחד" }
       ]
     },
     {
       "id": "forest-spa-suite",
-      "name": "Forest Spa Suite",
-      "summary": "Our largest suite, with a private sauna among the pines.",
-      "description": "A 70 m² suite at the edge of the pine grove, with a dry sauna, an outdoor rain shower and a lounge with a fireplace.",
+      "name": "סוויטת הספא ביער",
+      "summary": "הסוויטה הגדולה שלנו, עם סאונה פרטית בין האורנים.",
+      "description": "סוויטה של 70 מ״ר בקצה חורשת האורנים, עם סאונה יבשה, מקלחת גשם בחוץ וסלון עם קמין.",
       "image": "/images/forest-spa.svg",
       "maxGuests": 2,
       "pricePerNight": 1350,
       "includes": [
-        "Everything in the Garden Suite",
-        "Private dry sauna",
-        "Outdoor rain shower",
-        "Fireplace lounge",
-        "Bottle of local wine on arrival",
-        "Late check-out at 13:00"
+        "כל מה שיש בסוויטת הגן",
+        "סאונה יבשה פרטית",
+        "מקלחת גשם בחוץ",
+        "סלון עם קמין",
+        "בקבוק יין מקומי בהגעה",
+        "יציאה מאוחרת עד 13:00"
       ],
       "priceOptions": [
-        { "id": "fs1", "label": "One night", "minNights": 1, "discountPercent": 0, "note": "" },
-        { "id": "fs2", "label": "Two nights", "minNights": 2, "discountPercent": 8, "note": "" },
-        { "id": "fs3", "label": "Three nights or more", "minNights": 3, "discountPercent": 15, "note": "" },
-        { "id": "fs4", "label": "Five nights or more", "minNights": 5, "discountPercent": 20, "note": "Couples massage included" }
+        { "id": "fs1", "label": "לילה אחד", "minNights": 1, "discountPercent": 0, "note": "" },
+        { "id": "fs2", "label": "שני לילות", "minNights": 2, "discountPercent": 8, "note": "" },
+        { "id": "fs3", "label": "שלושה לילות ומעלה", "minNights": 3, "discountPercent": 15, "note": "" },
+        { "id": "fs4", "label": "חמישה לילות ומעלה", "minNights": 5, "discountPercent": 20, "note": "כולל עיסוי זוגי" }
       ]
     },
     {
       "id": "romantic-weekend",
-      "name": "Romantic Weekend",
-      "summary": "Two nights, a lantern dinner in the garden and a couples massage.",
-      "description": "Our most-loved package. Stay in a Garden Suite or Forest Spa Suite with a chef-cooked dinner served in the garden and a one-hour couples massage.",
+      "name": "סופ״ש רומנטי",
+      "summary": "שני לילות, ארוחת ערב לאור פנסים בגן ועיסוי זוגי.",
+      "description": "החבילה האהובה ביותר שלנו. לינה בסוויטת הגן או בסוויטת הספא ביער, עם ארוחת ערב של השף שמוגשת בגן ועיסוי זוגי של שעה.",
       "image": "/images/romantic-weekend.svg",
       "maxGuests": 2,
       "pricePerNight": 1650,
       "includes": [
-        "Suite of your choice, subject to availability",
-        "Chef's dinner in the lantern garden",
-        "One-hour couples massage",
-        "Flowers and champagne on arrival",
-        "Breakfast basket every morning",
-        "Late check-out at 14:00"
+        "סוויטה לבחירתכם, בכפוף לזמינות",
+        "ארוחת ערב של השף בגן הפנסים",
+        "עיסוי זוגי של שעה",
+        "פרחים ושמפניה בהגעה",
+        "סל ארוחת בוקר בכל בוקר",
+        "יציאה מאוחרת עד 14:00"
       ],
       "priceOptions": [
-        { "id": "rw1", "label": "Two nights", "minNights": 2, "discountPercent": 0, "note": "Minimum stay for this package" },
-        { "id": "rw2", "label": "Three nights", "minNights": 3, "discountPercent": 10, "note": "" }
+        { "id": "rw1", "label": "שני לילות", "minNights": 2, "discountPercent": 0, "note": "המינימום לחבילה הזו" },
+        { "id": "rw2", "label": "שלושה לילות", "minNights": 3, "discountPercent": 10, "note": "" }
       ]
     }
   ]

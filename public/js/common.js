@@ -9,7 +9,7 @@ export async function api(path, options = {}) {
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status}).`);
+    const err = new Error(data.error || `הבקשה נכשלה (${res.status}).`);
     err.status = res.status;
     throw err;
   }
@@ -19,7 +19,24 @@ export async function api(path, options = {}) {
 export const getContent = () => api('/api/content');
 
 export function money(amount, currency = '₪') {
-  return `${currency}${Math.round(amount).toLocaleString('en-US')}`;
+  return `${Math.round(amount).toLocaleString('he-IL')} ${currency}`;
+}
+
+// Hebrew counts: "לילה אחד", "שני לילות", "3 לילות"
+export function nightsText(n) {
+  return n === 1 ? 'לילה אחד' : n === 2 ? 'שני לילות' : `${n} לילות`;
+}
+// "ללילה אחד", "לשני לילות", "ל-3 לילות"
+export function forNights(n) {
+  return n === 1 ? 'ללילה אחד' : n === 2 ? 'לשני לילות' : `ל-${n} לילות`;
+}
+export function guestsText(n) {
+  return n === 1 ? 'אורח אחד' : n === 2 ? 'שני אורחים' : `${n} אורחים`;
+}
+// 2027-01-10 -> 10.1.2027
+export function dateText(iso = '') {
+  const [y, m, d] = iso.split('-').map(Number);
+  return y ? `${d}.${m}.${y}` : iso;
 }
 
 // Create an element: h('p', { class: 'x' }, 'text', childNode)
@@ -64,8 +81,8 @@ export function fillSiteChrome(content) {
         h('p', {}, site.tagline || '')),
       h('div', {},
         site.address && h('p', {}, site.address),
-        site.phone && h('p', {}, h('a', { href: `tel:${site.phone.replace(/[^\d+]/g, '')}` }, site.phone)),
-        site.email && h('p', {}, h('a', { href: `mailto:${site.email}` }, site.email)),
+        site.phone && h('p', {}, h('a', { href: `tel:${site.phone.replace(/[^\d+]/g, '')}`, dir: 'ltr' }, site.phone)),
+        site.email && h('p', {}, h('a', { href: `mailto:${site.email}`, dir: 'ltr' }, site.email)),
         h('p', { class: 'small' }, `© ${new Date().getFullYear()} ${site.name || 'Greenland'}`)),
     );
   }

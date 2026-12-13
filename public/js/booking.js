@@ -1,4 +1,4 @@
-import { api, getContent, fillSiteChrome, h, money, priceFor } from './common.js';
+import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText } from './common.js';
 
 const picker = document.getElementById('plan-picker');
 const detail = document.getElementById('plan-detail');
@@ -8,7 +8,6 @@ const state = { planId: null, checkIn: '', checkOut: '', guests: 2, contact: {} 
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const nightsBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) : 0);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function currentPlan() {
   return content.plans.find((p) => p.id === state.planId) || content.plans[0];
@@ -22,7 +21,7 @@ function renderPicker() {
       onclick: () => selectPlan(p.id, true),
     },
     h('div', { class: 'arch' }, h('img', { src: p.image || '/images/hero-valley.svg', alt: '' })),
-    h('div', {}, h('strong', {}, p.name), h('span', {}, `${money(p.pricePerNight, cur)} a night`)))));
+    h('div', {}, h('strong', {}, p.name), h('span', {}, `${money(p.pricePerNight, cur)} ללילה`)))));
 }
 
 function selectPlan(id, updateHash) {
@@ -41,21 +40,21 @@ function selectPlan(id, updateHash) {
 
 function priceRows(plan, activeOptionId) {
   const cur = content.site.currency;
-  const options = plan.priceOptions.length ? plan.priceOptions : [{ id: 'base', label: 'Per night', minNights: 1, discountPercent: 0, note: '' }];
+  const options = plan.priceOptions.length ? plan.priceOptions : [{ id: 'base', label: 'ללילה', minNights: 1, discountPercent: 0, note: '' }];
   return options.map((o) => {
     const perNight = plan.pricePerNight * (1 - o.discountPercent / 100);
     return h('tr', { class: o.id === activeOptionId ? 'active' : '' },
-      h('td', {}, o.label || plural(o.minNights, 'night'), o.note && h('span', { class: 'note' }, o.note)),
+      h('td', {}, o.label || nightsText(o.minNights), o.note && h('span', { class: 'note' }, o.note)),
       h('td', { class: 'num' }, money(perNight, cur)),
-      h('td', { class: 'num hide-sm' }, o.discountPercent ? h('span', { class: 'save' }, `${o.discountPercent}% off`) : 'Standard rate'),
-      h('td', { class: 'num hide-sm' }, `${money(perNight * o.minNights, cur)} for ${plural(o.minNights, 'night')}`));
+      h('td', { class: 'num hide-sm' }, o.discountPercent ? h('span', { class: 'save' }, `${o.discountPercent}% הנחה`) : 'מחיר רגיל'),
+      h('td', { class: 'num hide-sm' }, `${money(perNight * o.minNights, cur)} ${forNights(o.minNights)}`));
   });
 }
 
 function renderDetail() {
   const plan = currentPlan();
   if (!plan) {
-    detail.replaceChildren(h('p', {}, 'No plans are available right now. Call us and we will find something for you.'));
+    detail.replaceChildren(h('p', {}, 'אין מסלולים זמינים כרגע. התקשרו אלינו ונמצא לכם משהו.'));
     return;
   }
   const cur = content.site.currency;
@@ -70,9 +69,9 @@ function renderDetail() {
   const status = h('div', { 'aria-live': 'polite' });
 
   const form = h('form', { class: 'booking-box', novalidate: true },
-    h('h3', {}, 'Request your dates'),
+    h('h3', {}, 'בקשת הזמנה'),
     h('div', { class: 'field-row' },
-      h('div', { class: 'field' }, h('label', { for: 'checkIn' }, 'Check-in'),
+      h('div', { class: 'field' }, h('label', { for: 'checkIn' }, 'תאריך הגעה'),
         h('input', { type: 'date', id: 'checkIn', name: 'checkIn', min: today, value: state.checkIn, required: true,
           onchange: (e) => {
             state.checkIn = e.target.value;
@@ -82,32 +81,32 @@ function renderDetail() {
             renderDetail();
             document.getElementById('checkOut')?.focus();
           } })),
-      h('div', { class: 'field' }, h('label', { for: 'checkOut' }, 'Check-out'),
+      h('div', { class: 'field' }, h('label', { for: 'checkOut' }, 'תאריך עזיבה'),
         h('input', { type: 'date', id: 'checkOut', name: 'checkOut', min: minOut, value: state.checkOut, required: true,
           onchange: (e) => { state.checkOut = e.target.value; renderDetail(); document.getElementById('guests')?.focus(); } })),
-      h('div', { class: 'field' }, h('label', { for: 'guests' }, 'Guests'),
+      h('div', { class: 'field' }, h('label', { for: 'guests' }, 'מספר אורחים'),
         h('select', { id: 'guests', name: 'guests', onchange: (e) => { state.guests = Number(e.target.value); } },
-          ...Array.from({ length: plan.maxGuests || 2 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === state.guests }, plural(i + 1, 'guest')))))),
+          ...Array.from({ length: plan.maxGuests || 2 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === state.guests }, guestsText(i + 1)))))),
 
     quote && !tooShort
       ? h('div', { class: 'quote' },
-        h('span', {}, `${plural(nights, 'night')} × ${money(plan.pricePerNight, cur)}`),
+        h('span', {}, `${nightsText(nights)} × ${money(plan.pricePerNight, cur)}`),
         h('span', { class: 'num' }, money(quote.full, cur)),
-        quote.discount ? h('span', {}, `${quote.option.label} (${quote.discount}% off)`) : null,
-        quote.discount ? h('span', { class: 'num' }, `−${money(quote.full - quote.total, cur)}`) : null,
-        h('strong', {}, 'Total'),
+        quote.discount ? h('span', {}, `${quote.option.label} (${quote.discount}% הנחה)`) : null,
+        quote.discount ? h('span', { class: 'num' }, `חוסכים ${money(quote.full - quote.total, cur)}`) : null,
+        h('strong', {}, 'סה״כ'),
         h('span', { class: 'total' }, money(quote.total, cur)))
       : h('p', { class: tooShort ? 'notice error' : 'notice' },
-        tooShort ? `${plan.name} needs a stay of at least ${plural(minStay, 'night')}.` : 'Choose your dates to see the total for your stay.'),
+        tooShort ? `במסלול הזה נדרשת שהות של ${nightsText(minStay)} לפחות.` : 'בחרו תאריכים כדי לראות את המחיר הכולל.'),
 
     h('div', { class: 'field-row' },
-      h('div', { class: 'field' }, h('label', { for: 'name' }, 'Full name'), h('input', { id: 'name', name: 'name', autocomplete: 'name', required: true, value: state.contact.name || '' })),
-      h('div', { class: 'field' }, h('label', { for: 'phone' }, 'Phone'), h('input', { id: 'phone', name: 'phone', type: 'tel', autocomplete: 'tel', value: state.contact.phone || '' }))),
-    h('div', { class: 'field' }, h('label', { for: 'email' }, 'Email'), h('input', { id: 'email', name: 'email', type: 'email', autocomplete: 'email', value: state.contact.email || '' }),
-      h('p', { class: 'hint' }, 'Give us a phone number or an email so we can confirm.')),
-    h('div', { class: 'field' }, h('label', { for: 'message' }, 'Anything we should know? (optional)'), h('textarea', { id: 'message', name: 'message', rows: 3 }, state.contact.message || '')),
+      h('div', { class: 'field' }, h('label', { for: 'name' }, 'שם מלא'), h('input', { id: 'name', name: 'name', autocomplete: 'name', required: true, value: state.contact.name || '' })),
+      h('div', { class: 'field' }, h('label', { for: 'phone' }, 'טלפון'), h('input', { id: 'phone', name: 'phone', type: 'tel', autocomplete: 'tel', dir: 'ltr', value: state.contact.phone || '' }))),
+    h('div', { class: 'field' }, h('label', { for: 'email' }, 'אימייל'), h('input', { id: 'email', name: 'email', type: 'email', autocomplete: 'email', dir: 'ltr', value: state.contact.email || '' }),
+      h('p', { class: 'hint' }, 'השאירו טלפון או אימייל כדי שנוכל לאשר את ההזמנה.')),
+    h('div', { class: 'field' }, h('label', { for: 'message' }, 'משהו שחשוב שנדע? (לא חובה)'), h('textarea', { id: 'message', name: 'message', rows: 3 }, state.contact.message || '')),
     status,
-    h('button', { class: 'btn', type: 'submit' }, 'Send booking request'),
+    h('button', { class: 'btn', type: 'submit' }, 'שליחת בקשת הזמנה'),
   );
 
   form.addEventListener('input', (e) => {
@@ -123,9 +122,9 @@ function renderDetail() {
       await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id } });
       state.contact = {};
       form.replaceChildren(
-        h('h3', {}, 'Booking request sent'),
-        h('p', {}, `Thank you, ${data.name}. We have your request for ${plan.name}, ${plural(nights, 'night')} from ${state.checkIn}. We will contact you ${data.email ? `at ${data.email}` : `on ${data.phone}`} to confirm.`),
-        h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => renderDetail() }, 'Make another request'));
+        h('h3', {}, 'בקשת ההזמנה נשלחה'),
+        h('p', {}, `תודה, ${data.name}. קיבלנו את הבקשה שלכם למסלול "${plan.name}", ${nightsText(nights)} החל מ-${dateText(state.checkIn)}. ניצור איתכם קשר ${data.email ? `במייל ${data.email}` : `בטלפון ${data.phone}`} כדי לאשר.`),
+        h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => renderDetail() }, 'בקשה נוספת'));
     } catch (err) {
       status.replaceChildren(h('p', { class: 'notice error' }, err.message));
       btn.disabled = false;
@@ -135,15 +134,15 @@ function renderDetail() {
   detail.replaceChildren(
     h('div', {},
       h('div', { class: 'arch' }, h('img', { src: plan.image || '/images/hero-valley.svg', alt: plan.name })),
-      h('h3', { style: 'margin-top: 28px' }, 'Included in this plan'),
+      h('h3', { style: 'margin-top: 28px' }, 'מה כלול במסלול'),
       h('ul', { class: 'includes' }, ...plan.includes.map((i) => h('li', {}, i)))),
     h('div', {},
       h('h2', { id: plan.id }, plan.name),
-      h('p', { class: 'plan-meta' }, `Up to ${plural(plan.maxGuests, 'guest')}. ${minStay > 1 ? `Minimum stay ${plural(minStay, 'night')}.` : ''}`),
+      h('p', { class: 'plan-meta' }, `עד ${guestsText(plan.maxGuests)}. ${minStay > 1 ? `שהות מינימלית: ${nightsText(minStay)}.` : ''}`),
       h('p', {}, plan.description || plan.summary),
-      h('h3', { style: 'margin-top: 28px' }, 'Prices'),
+      h('h3', { style: 'margin-top: 28px' }, 'מחירים'),
       h('table', { class: 'price-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Length of stay'), h('th', { class: 'num' }, 'Per night'), h('th', { class: 'num hide-sm' }, 'Discount'), h('th', { class: 'num hide-sm' }, 'Example total'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'משך השהות'), h('th', { class: 'num' }, 'ללילה'), h('th', { class: 'num hide-sm' }, 'הנחה'), h('th', { class: 'num hide-sm' }, 'מחיר לדוגמה'))),
         h('tbody', {}, ...priceRows(plan, quote?.option?.id))),
       form),
   );
@@ -159,5 +158,5 @@ getContent().then((c) => {
   renderPicker();
   renderDetail();
 }).catch((err) => {
-  detail.replaceChildren(h('p', { class: 'notice error' }, `Plans could not load: ${err.message}`));
+  detail.replaceChildren(h('p', { class: 'notice error' }, `לא הצלחנו לטעון את המסלולים: ${err.message}`));
 });

@@ -53,13 +53,13 @@ body.admin { background: var(--birch); padding-bottom: 100px; }
 .plan-editor > summary img { width: 54px; height: 70px; object-fit: cover; border-radius: 999px 999px 8px 8px; background: var(--sage); }
 .plan-editor > summary strong { font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; color: var(--pine); display: block; }
 .plan-editor > summary span { color: var(--ink-soft); }
-.plan-editor > summary::after { content: "Edit"; margin-left: auto; color: var(--fern-dark); font-weight: 700; }
-.plan-editor[open] > summary::after { content: "Close"; }
+.plan-editor > summary::after { content: "עריכה"; margin-inline-start: auto; color: var(--fern-dark); font-weight: 700; }
+.plan-editor[open] > summary::after { content: "סגירה"; }
 .plan-editor .body { padding: 4px 20px 24px; border-top: 1px solid var(--sage-deep); }
 .plan-editor h3 { margin-top: 24px; font-size: 1.2rem; }
 
 .options-table { width: 100%; border-collapse: collapse; }
-.options-table th { text-align: left; font-size: .88rem; color: var(--ink-soft); font-weight: 600; padding: 6px; }
+.options-table th { text-align: start; font-size: .88rem; color: var(--ink-soft); font-weight: 600; padding: 6px; }
 .options-table td { padding: 6px; vertical-align: top; }
 .options-table input { padding: 8px 10px; }
 .options-table .preview { white-space: nowrap; color: var(--pine); font-weight: 700; padding-top: 14px; font-variant-numeric: tabular-nums; }
@@ -82,14 +82,14 @@ body.admin { background: var(--birch); padding-bottom: 100px; }
 /* requests */
 .requests { display: grid; gap: 14px; }
 .request { background: var(--white); border: 1px solid var(--sage-deep); border-radius: var(--radius-m); padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; }
-.request.status-new { border-left: 5px solid var(--honey); }
+.request.status-new { border-inline-start: 5px solid var(--honey); }
 .request h3 { margin: 0; font-size: 1.25rem; }
 .request p { margin: 0; color: var(--ink-soft); }
-.request .money { font-family: var(--font-display); font-size: 1.5rem; color: var(--pine); text-align: right; }
+.request .money { font-family: var(--font-display); font-size: 1.5rem; color: var(--pine); text-align: end; }
 .request .controls { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .request .controls select { width: auto; padding: 7px 10px; }
 .request .msg { grid-column: 1 / -1; background: var(--birch); padding: 10px 14px; border-radius: var(--radius-s); color: var(--ink); }
-@media (max-width: 640px) { .request { grid-template-columns: 1fr; } .request .money, .request .controls { text-align: left; justify-content: flex-start; } }
+@media (max-width: 640px) { .request { grid-template-columns: 1fr; } .request .money, .request .controls { text-align: start; justify-content: flex-start; } }
 
 .empty { text-align: center; padding: 48px 20px; color: var(--ink-soft); background: var(--white); border-radius: var(--radius-m); border: 1px dashed var(--lichen); }
 

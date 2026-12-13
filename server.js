@@ -79,7 +79,7 @@ function isAdmin(req) {
 
 function requireAdmin(req, res, next) {
   if (isAdmin(req)) return next();
-  res.status(401).json({ error: 'Sign in as admin to do this.' });
+  res.status(401).json({ error: 'יש להתחבר כמנהל כדי לבצע פעולה זו.' });
 }
 
 function safeEqual(a, b) {
@@ -146,7 +146,7 @@ function cleanContent(input = {}) {
     })).filter((g) => g.url),
     plans: (Array.isArray(input.plans) ? input.plans : []).slice(0, 20).map((p) => ({
       id: id(p.id),
-      name: str(p.name, 80) || 'Untitled plan',
+      name: str(p.name, 80) || 'מסלול ללא שם',
       summary: str(p.summary, 200),
       description: str(p.description, 2000),
       image: imageUrl(p.image),
@@ -184,12 +184,12 @@ app.get('/api/content', async (req, res, next) => {
 });
 
 // Auth
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many sign-in attempts. Try again in 15 minutes.' });
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'יותר מדי ניסיונות התחברות. נסו שוב בעוד 15 דקות.' });
 
 app.post('/api/login', loginLimiter, (req, res) => {
   const { username, password } = req.body || {};
   const ok = safeEqual(username || '', ADMIN_USER) & safeEqual(password || '', ADMIN_PASSWORD);
-  if (!ok) return res.status(401).json({ error: 'Username or password is incorrect.' });
+  if (!ok) return res.status(401).json({ error: 'שם המשתמש או הסיסמה שגויים.' });
   const token = crypto.randomBytes(32).toString('hex');
   sessions.set(token, Date.now() + SESSION_TTL_MS);
   res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'strict', secure: IS_PROD, maxAge: SESSION_TTL_MS, path: '/' });
@@ -235,13 +235,13 @@ const upload = multer({
 
 app.post('/api/uploads', requireAdmin, upload.array('photos', 20), (req, res) => {
   const files = (req.files || []).map((f) => ({ url: `/uploads/${f.filename}`, name: f.originalname }));
-  if (!files.length) return res.status(400).json({ error: 'Choose JPG, PNG, WebP or AVIF photos up to 10 MB each.' });
+  if (!files.length) return res.status(400).json({ error: 'יש לבחור תמונות מסוג JPG, PNG, WebP או AVIF, עד 10MB כל אחת.' });
   res.json({ files });
 });
 
 app.delete('/api/uploads/:name', requireAdmin, async (req, res, next) => {
   const name = req.params.name;
-  if (!/^[\w.-]+$/.test(name)) return res.status(400).json({ error: 'Invalid file name.' });
+  if (!/^[\w.-]+$/.test(name)) return res.status(400).json({ error: 'שם הקובץ לא תקין.' });
   try {
     await fs.unlink(path.join(UPLOAD_DIR, name));
     res.json({ ok: true });
@@ -252,7 +252,7 @@ app.delete('/api/uploads/:name', requireAdmin, async (req, res, next) => {
 });
 
 // Booking requests
-const bookingLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'Too many requests from this connection. Please call us instead.' });
+const bookingLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'נשלחו יותר מדי בקשות מהחיבור הזה. אפשר להתקשר אלינו במקום.' });
 
 app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
   try {
@@ -266,14 +266,14 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const checkOut = str(b.checkOut, 10);
     const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
-    if (!plan) return res.status(400).json({ error: 'Choose a plan first.' });
-    if (!name || (!email && !phone)) return res.status(400).json({ error: 'Add your name and an email or phone number.' });
-    if (!dateRe.test(checkIn) || !dateRe.test(checkOut)) return res.status(400).json({ error: 'Pick check-in and check-out dates.' });
+    if (!plan) return res.status(400).json({ error: 'יש לבחור מסלול.' });
+    if (!name || (!email && !phone)) return res.status(400).json({ error: 'יש למלא שם, וגם טלפון או אימייל.' });
+    if (!dateRe.test(checkIn) || !dateRe.test(checkOut)) return res.status(400).json({ error: 'יש לבחור תאריך הגעה ותאריך עזיבה.' });
     const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
-    if (!(nights >= 1 && nights <= 60)) return res.status(400).json({ error: 'Check-out must be 1 to 60 nights after check-in.' });
+    if (!(nights >= 1 && nights <= 60)) return res.status(400).json({ error: 'תאריך העזיבה צריך להיות בין לילה אחד ל-60 לילות אחרי תאריך ההגעה.' });
 
     const minStay = plan.priceOptions.length ? plan.priceOptions[0].minNights : 1;
-    if (nights < minStay) return res.status(400).json({ error: `${plan.name} needs a stay of at least ${minStay} nights.` });
+    if (nights < minStay) return res.status(400).json({ error: `במסלול "${plan.name}" נדרשת שהות של ${minStay} לילות לפחות.` });
 
     const option = [...plan.priceOptions].reverse().find((o) => nights >= o.minNights);
     const discount = option ? option.discountPercent : 0;
@@ -312,10 +312,10 @@ app.get('/api/booking-requests', requireAdmin, async (req, res, next) => {
 app.patch('/api/booking-requests/:id', requireAdmin, async (req, res, next) => {
   try {
     const status = str(req.body?.status, 20);
-    if (!['new', 'confirmed', 'declined', 'archived'].includes(status)) return res.status(400).json({ error: 'Unknown status.' });
+    if (!['new', 'confirmed', 'declined', 'archived'].includes(status)) return res.status(400).json({ error: 'סטטוס לא מוכר.' });
     const requests = await readJson(REQUESTS_FILE, []);
     const entry = requests.find((r) => r.id === req.params.id);
-    if (!entry) return res.status(404).json({ error: 'Request not found.' });
+    if (!entry) return res.status(404).json({ error: 'הבקשה לא נמצאה.' });
     entry.status = status;
     await writeJson(REQUESTS_FILE, requests);
     res.json(entry);
@@ -345,13 +345,13 @@ app.get('/booking', (req, res) => res.sendFile(path.join(__dirname, 'public', 'b
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
-app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא.' }));
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
 
 app.use((err, req, res, next) => {
   console.error(err);
-  if (err instanceof multer.MulterError) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Each photo must be 10 MB or smaller.' : err.message });
-  res.status(500).json({ error: 'Something went wrong on the server. Check the server log.' });
+  if (err instanceof multer.MulterError) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'כל תמונה צריכה להיות עד 10MB.' : err.message });
+  res.status(500).json({ error: 'אירעה שגיאה בשרת. בדקו את יומן השרת.' });
 });
 
 await fs.mkdir(UPLOAD_DIR, { recursive: true });

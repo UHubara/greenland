@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 function render(content) {
   const { site = {}, highlights = [], gallery = [], plans = [] } = content;
   fillSiteChrome(content);
-  document.title = `${site.name || 'Greenland'} | ${site.tagline || 'Private suites'}`;
+  document.title = `${site.name || 'Greenland'} | ${site.tagline || 'סוויטות פרטיות'}`;
 
   $('tagline').textContent = site.tagline || '';
   $('intro').textContent = site.intro || '';
@@ -14,18 +14,18 @@ function render(content) {
 
   const lowest = plans.length ? Math.min(...plans.map((p) => priceFor(p, 60).perNight)) : null;
   $('hero-facts').replaceChildren(
-    h('span', {}, h('strong', {}, String(plans.length)), plans.length === 1 ? ' plan' : ' plans to choose from'),
-    lowest != null && h('span', {}, 'From ', h('strong', {}, money(lowest, site.currency)), ' a night'),
-    site.checkIn && h('span', {}, 'Check-in from ', h('strong', {}, site.checkIn)),
+    plans.length === 1 ? h('span', {}, h('strong', {}, 'מסלול אחד'), ' לבחירה') : h('span', {}, h('strong', {}, String(plans.length)), ' מסלולים לבחירה'),
+    lowest != null && h('span', {}, 'החל מ-', h('strong', {}, money(lowest, site.currency)), ' ללילה'),
+    site.checkIn && h('span', {}, 'כניסה החל מ-', h('strong', {}, site.checkIn)),
   );
 
   $('description').replaceChildren(...paragraphs(site.description));
   const stay = [
-    ['Check-in', site.checkIn],
-    ['Check-out', site.checkOut],
-    ['Address', site.address],
-    ['Phone', site.phone && h('a', { href: `tel:${site.phone.replace(/[^\d+]/g, '')}` }, site.phone)],
-    ['Email', site.email && h('a', { href: `mailto:${site.email}` }, site.email)],
+    ['כניסה', site.checkIn],
+    ['יציאה', site.checkOut],
+    ['כתובת', site.address],
+    ['טלפון', site.phone && h('a', { href: `tel:${site.phone.replace(/[^\d+]/g, '')}`, dir: 'ltr' }, site.phone)],
+    ['אימייל', site.email && h('a', { href: `mailto:${site.email}`, dir: 'ltr' }, site.email)],
   ].filter(([, v]) => v);
   $('stay-details').replaceChildren(...stay.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 
@@ -34,7 +34,7 @@ function render(content) {
 
   $('gallery').hidden = !gallery.length;
   $('gallery-grid').replaceChildren(...gallery.map((g) =>
-    h('button', { type: 'button', 'aria-label': `Open photo: ${g.caption || 'photo'}`, onclick: () => openPhoto(g) },
+    h('button', { type: 'button', 'aria-label': `פתיחת התמונה: ${g.caption || 'תמונה'}`, onclick: () => openPhoto(g) },
       h('img', { src: g.url, alt: g.caption || '', loading: 'lazy' }),
       g.caption && h('figcaption', {}, g.caption)),
   ));
@@ -46,8 +46,8 @@ function render(content) {
       h('h3', {}, p.name),
       h('p', {}, p.summary),
       h('p', { class: 'from' },
-        best.discount ? `${money(p.pricePerNight, site.currency)} a night, down to ${money(best.perNight, site.currency)} for longer stays`
-          : `${money(p.pricePerNight, site.currency)} a night`));
+        best.discount ? `${money(p.pricePerNight, site.currency)} ללילה, ועד ${money(best.perNight, site.currency)} ללילה בשהות ארוכה`
+          : `${money(p.pricePerNight, site.currency)} ללילה`));
   }));
 }
 
@@ -62,5 +62,5 @@ lightbox.querySelector('.close').addEventListener('click', () => lightbox.close(
 lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
 
 getContent().then(render).catch((err) => {
-  $('intro').textContent = `The page could not load its content: ${err.message}`;
+  $('intro').textContent = `לא הצלחנו לטעון את התוכן: ${err.message}`;
 });

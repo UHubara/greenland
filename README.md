@@ -6,7 +6,7 @@ A website template for **Greenland**, a small luxury suites property. It has thr
 2. **Booking page** (`/booking`): guests pick a plan and see what it includes and every price option (discounts for longer stays). They choose dates, see the total, and send a booking request.
 3. **Admin panel** (`/admin`): only for the signed-in admin. You can edit all text and contact details, upload and arrange photos, add and edit plans, prices and discount options, and manage booking requests.
 
-Green, calm design with no build step. The frontend is plain HTML, CSS and JavaScript modules, served by a small Node.js (Express) server.
+The whole site, including the admin panel, is in **Hebrew** with a right-to-left layout. Green, calm design with no build step. The frontend is plain HTML, CSS and JavaScript modules, served by a small Node.js (Express) server.
 
 ## Run it locally
 
@@ -68,12 +68,14 @@ public/
   index.html           Home page
   booking.html         Plans, prices and booking request form
   css/style.css        Site theme (colours, type, layout)
+  css/fonts.css        Self-hosted Hebrew fonts
   css/admin.css        Admin panel styles
   js/common.js         Shared helpers (API calls, price calculation)
   js/home.js           Home page rendering
   js/booking.js        Booking page logic
   js/admin.js          Admin panel
   images/              Placeholder landscape illustrations
+  fonts/               Frank Ruhl Libre and Assistant (SIL Open Font License)
 views/
   login.html           Admin sign-in page
   admin.html           Admin panel (only served to a signed-in admin)
@@ -87,7 +89,7 @@ All colours and fonts are CSS variables at the top of `public/css/style.css`:
 - `--birch` page background, `--sage` soft panels, `--lichen` lines
 - `--fern` buttons and actions, `--pine` headings, `--ink` text
 - `--honey` small warm accent (focus rings, "new" badges)
-- Fonts: Marcellus (headings) and Nunito Sans (text), from Google Fonts
+- Fonts: Frank Ruhl Libre (headings) and Assistant (text), both with Hebrew support. They are self-hosted in `public/fonts/` (declared in `public/css/fonts.css`), so the site does not depend on Google Fonts.
 
 The arched photo frames are the `.arch` class.
 
@@ -95,6 +97,7 @@ The arched photo frames are the `.arch` class.
 
 - Set a strong `ADMIN_PASSWORD` and run behind HTTPS.
 - Replace the placeholder illustrations with real photos in the admin panel (Photos tab).
-- Update the address, phone and email in the admin panel (Suite details tab).
+- Update the address, phone and email in the admin panel (פרטי המקום tab). The site name is "Greenland" in Latin letters; change it to "גרינלנד" there if you prefer.
+- If you ran an earlier English version, click "שחזור תוכן התבנית" in the admin panel (or delete `data/content.json`) to load the Hebrew content.
 - Booking requests are stored on the server and shown in the admin panel. They are not sent by email yet. Hook up an email service in `server.js` (`POST /api/booking-requests`) if you want a notification for each request.
 - Admin sessions are kept in memory, so restarting the server signs the admin out. That is fine for a single server. Use a session store if you run several.

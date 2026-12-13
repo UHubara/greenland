@@ -14,8 +14,8 @@
   --white: #ffffff;
   --danger: #a4452f;
 
-  --font-display: "Marcellus", "Georgia", serif;
-  --font-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --font-body: "Assistant", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
 
   --radius-s: 8px;
   --radius-m: 16px;
@@ -36,11 +36,12 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
+  direction: rtl;
   background: var(--birch);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1.0625rem;
-  line-height: 1.65;
+  font-size: 1.125rem;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -61,7 +62,7 @@ h1, h2, h3 {
   line-height: 1.15;
   margin: 0 0 0.5em;
 }
-h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); }
 h2 { font-size: clamp(1.9rem, 3.6vw, 2.6rem); }
 h3 { font-size: 1.4rem; }
 p { margin: 0 0 1em; max-width: 68ch; }
@@ -72,7 +73,7 @@ p { margin: 0 0 1em; max-width: 68ch; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 .skip-link {
-  position: absolute; left: 12px; top: -60px; z-index: 50;
+  position: absolute; inset-inline-start: 12px; top: -60px; z-index: 50;
   background: var(--pine); color: var(--white); padding: 10px 16px; border-radius: var(--radius-s);
 }
 .skip-link:focus { top: 12px; }
@@ -99,7 +100,7 @@ p { margin: 0 0 1em; max-width: 68ch; }
 }
 .nav a:hover { color: var(--pine); background: var(--sage); }
 .nav a[aria-current="page"] { color: var(--pine); background: var(--sage); }
-.nav .btn { margin-left: 6px; }
+.nav .btn { margin-inline-start: 6px; }
 @media (max-width: 640px) {
   .nav a:not(.btn) { display: none; }
 }
@@ -206,7 +207,7 @@ textarea { min-height: 110px; resize: vertical; }
 .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .gallery button:hover img { transform: scale(1.03); }
 .gallery figcaption {
-  position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px;
+  position: absolute; inset-inline-start: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px;
   background: color-mix(in srgb, var(--birch) 90%, transparent); color: var(--pine); font-size: .88rem; font-weight: 600;
 }
 @media (max-width: 720px) {
@@ -220,7 +221,7 @@ textarea { min-height: 110px; resize: vertical; }
 .lightbox img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: var(--radius-m); }
 .lightbox p { color: var(--white); text-align: center; margin: 12px auto 0; }
 .lightbox .close {
-  position: absolute; top: 10px; right: 10px; background: var(--birch); color: var(--pine);
+  position: absolute; top: 10px; inset-inline-end: 10px; background: var(--birch); color: var(--pine);
   border: 0; border-radius: 999px; width: 40px; height: 40px; font-size: 1.4rem; cursor: pointer;
 }
 
@@ -239,7 +240,7 @@ textarea { min-height: 110px; resize: vertical; }
 
 .plan-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 40px; }
 .plan-choice {
-  display: flex; gap: 16px; align-items: center; text-align: left;
+  display: flex; gap: 16px; align-items: center; text-align: start;
   padding: 14px; border-radius: var(--radius-m); background: var(--white);
   border: 2px solid var(--sage-deep); cursor: pointer; font: inherit; color: inherit;
   transition: border-color .15s ease, background-color .15s ease;
@@ -262,11 +263,11 @@ textarea { min-height: 110px; resize: vertical; }
 @media (max-width: 900px) { .plan-detail { grid-template-columns: 1fr; } .plan-detail .arch { max-height: 420px; aspect-ratio: 5 / 4; } }
 
 .price-table { width: 100%; border-collapse: collapse; margin: 8px 0 32px; font-size: 1rem; }
-.price-table th, .price-table td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--sage-deep); vertical-align: top; }
+.price-table th, .price-table td { text-align: start; padding: 14px 12px; border-bottom: 1px solid var(--sage-deep); vertical-align: top; }
 .price-table th { color: var(--ink-soft); font-weight: 600; font-size: .92rem; }
-.price-table td.num, .price-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-table td.num, .price-table th.num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price-table tr.active td { background: var(--sage); }
-.price-table tr.active td:first-child { box-shadow: inset 4px 0 0 var(--fern); }
+.price-table tr.active td:first-child { box-shadow: inset -4px 0 0 var(--fern); }
 .price-table .save { color: var(--fern-dark); font-weight: 700; }
 .price-table .note { display: block; color: var(--ink-soft); font-size: .9rem; }
 @media (max-width: 560px) {
@@ -284,9 +285,9 @@ textarea { min-height: 110px; resize: vertical; }
   display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 8px 0 24px;
   padding: 18px 20px; border-radius: var(--radius-s); background: var(--sage);
 }
-.quote .total { font-family: var(--font-display); font-size: 1.9rem; color: var(--pine); text-align: right; }
+.quote .total { font-family: var(--font-display); font-size: 1.9rem; color: var(--pine); text-align: end; }
 .quote span { color: var(--ink-soft); }
-.quote .num { text-align: right; font-variant-numeric: tabular-nums; }
+.quote .num { text-align: end; font-variant-numeric: tabular-nums; }
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--pine); color: #dbe6d6; padding: 56px 0 40px; margin-top: 0; }
