@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { priceFor } from './public/js/common.js';
 
 // Load .env if present (Node 20.12+).
 try { process.loadEnvFile(); } catch { /* no .env file */ }
@@ -152,6 +153,7 @@ function cleanContent(input = {}) {
       image: imageUrl(p.image),
       maxGuests: Math.round(num(p.maxGuests, 1, 20)),
       pricePerNight: Math.round(num(p.pricePerNight, 0)),
+      weekendPricePerNight: Math.round(num(p.weekendPricePerNight, 0)), // 0 = same as pricePerNight
       includes: (Array.isArray(p.includes) ? p.includes : []).map((i) => str(i, 160)).filter(Boolean).slice(0, 30),
       priceOptions: (Array.isArray(p.priceOptions) ? p.priceOptions : []).slice(0, 12).map((o) => ({
         id: id(o.id),
@@ -272,12 +274,11 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
     if (!(nights >= 1 && nights <= 60)) return res.status(400).json({ error: 'תאריך העזיבה צריך להיות בין לילה אחד ל-60 לילות אחרי תאריך ההגעה.' });
 
-    const minStay = plan.priceOptions.length ? plan.priceOptions[0].minNights : 1;
-    if (nights < minStay) return res.status(400).json({ error: `במסלול "${plan.name}" נדרשת שהות של ${minStay} לילות לפחות.` });
+    const quote = priceFor(plan, nights, checkIn);
+    if (nights < quote.minStay) return res.status(400).json({ error: `במסלול "${plan.name}" נדרשת שהות של ${quote.minStay} לילות לפחות.` });
 
-    const option = [...plan.priceOptions].reverse().find((o) => nights >= o.minNights);
-    const discount = option ? option.discountPercent : 0;
-    const total = Math.round(plan.pricePerNight * nights * (1 - discount / 100));
+    const { option, discount } = quote;
+    const total = Math.round(quote.total);
 
     const requests = await readJson(REQUESTS_FILE, []);
     const entry = {
@@ -289,6 +290,7 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       checkIn,
       checkOut,
       nights,
+      weekendNights: quote.weekendNights,
       guests: Math.round(num(b.guests, 1, plan.maxGuests || 20)),
       priceOption: option ? option.label : '',
       discountPercent: discount,

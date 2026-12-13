@@ -1,4 +1,4 @@
-import { api, h, money, nightsText, guestsText, dateText } from './common.js';
+import { api, h, money, nightsText, guestsText, dateText, weekendPrice, hasWeekendPrice } from './common.js';
 
 const panel = document.getElementById('panel');
 const saveBar = document.getElementById('save-bar');
@@ -210,12 +210,14 @@ function renderPlans() {
       const details = h('details', { class: 'plan-editor', open: openPlans.has(p.id) },
         h('summary', {},
           p.image ? h('img', { src: p.image, alt: '' }) : null,
-          h('div', {}, h('strong', {}, p.name || 'מסלול ללא שם'), h('span', {}, `${money(p.pricePerNight, cur)} ללילה, ${p.priceOptions.length === 1 ? 'אפשרות מחיר אחת' : `${p.priceOptions.length} אפשרויות מחיר`}`))),
+          h('div', {}, h('strong', {}, p.name || 'מסלול ללא שם'), h('span', {}, `${money(p.pricePerNight, cur)} ללילה${hasWeekendPrice(p) ? ` (${money(weekendPrice(p), cur)} בסוף שבוע)` : ''}, ${p.priceOptions.length === 1 ? 'אפשרות מחיר אחת' : `${p.priceOptions.length} אפשרויות מחיר`}`))),
         h('div', { class: 'body' },
           h('div', { class: 'grid-2' },
             field('שם המסלול', p.name, (v) => { p.name = v; }),
             field('תקציר', p.summary, (v) => { p.summary = v; }, { hint: 'מופיע בדף הבית.' }),
-            field(`מחיר בסיס ללילה (${cur})`, p.pricePerNight, (v) => { p.pricePerNight = v; updatePreviews(); }, { type: 'number', min: 0, step: 10 }),
+            field(`מחיר בסיס ללילה (${cur})`, p.pricePerNight, (v) => { p.pricePerNight = v; updatePreviews(); }, { type: 'number', min: 0, step: 10, hint: 'ללילות ראשון עד רביעי.' }),
+            field(`מחיר ללילה בסוף שבוע (${cur})`, p.weekendPricePerNight || '', (v) => { p.weekendPricePerNight = v; updatePreviews(); },
+              { type: 'number', min: 0, step: 10, placeholder: String(p.pricePerNight), hint: 'ללילות חמישי, שישי ושבת. השאירו ריק כדי להשתמש במחיר הבסיס.' }),
             field('מספר אורחים מקסימלי', p.maxGuests, (v) => { p.maxGuests = v; }, { type: 'number', min: 1, max: 20 })),
           field('תיאור', p.description, (v) => { p.description = v; }, { multiline: true, rows: 3 }),
           field('מה כלול במסלול', p.includes.join('\n'), (v) => { p.includes = v.split('\n').map((x) => x.trim()).filter(Boolean); }, { multiline: true, rows: 6, hint: 'פריט אחד בכל שורה.' }),
@@ -234,7 +236,11 @@ function renderPlans() {
             h('thead', {}, h('tr', {}, h('th', {}, 'שם'), h('th', {}, 'החל מכמה לילות'), h('th', {}, 'הנחה (%)'), h('th', {}, 'הערה (לא חובה)'), h('th', {}, 'ללילה'), h('th', {}, h('span', { class: 'visually-hidden' }, 'הסרה')))),
             h('tbody', {}, ...p.priceOptions.map((o, oi) => {
               const preview = h('td', { class: 'preview', 'data-preview': '' });
-              const update = () => { preview.textContent = money(p.pricePerNight * (1 - (Number(o.discountPercent) || 0) / 100), cur); };
+              const update = () => {
+                const factor = 1 - (Number(o.discountPercent) || 0) / 100;
+                preview.replaceChildren(money(p.pricePerNight * factor, cur),
+                  hasWeekendPrice(p) ? h('span', { class: 'weekend' }, `סוף שבוע: ${money(weekendPrice(p) * factor, cur)}`) : '');
+              };
               preview.update = update; update();
               const inp = (key, attrs) => {
                 const el = h('input', { value: o[key], 'aria-label': attrs.label, ...attrs, label: null });
@@ -295,7 +301,7 @@ function renderRequests() {
         h('article', { class: `request status-${r.status}` },
           h('div', {},
             h('h3', {}, `${r.name}, ${r.planName}`),
-            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}, ${guestsText(r.guests)}`),
+            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע)` : ''}, ${guestsText(r.guests)}`),
             h('p', {}, r.phone && h('a', { href: `tel:${r.phone}`, dir: 'ltr' }, r.phone), r.phone && r.email ? ', ' : '', r.email && h('a', { href: `mailto:${r.email}`, dir: 'ltr' }, r.email)),
             h('p', { class: 'hint' }, `התקבלה ב-${new Date(r.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`)),
           h('div', {},

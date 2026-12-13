@@ -60,14 +60,46 @@ export function paragraphs(text = '') {
   return text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => h('p', {}, p));
 }
 
-// Pick the best price option for a stay length.
-export function priceFor(plan, nights) {
+// Nights that start on these days (0 = Sunday) cost the weekend price: Thursday, Friday and Saturday.
+export const WEEKEND_DAYS = [4, 5, 6];
+
+// A plan's weekend price per night. 0 or empty means the base price.
+export function weekendPrice(plan) {
+  return plan.weekendPricePerNight > 0 ? plan.weekendPricePerNight : plan.pricePerNight;
+}
+
+export function hasWeekendPrice(plan) {
+  return weekendPrice(plan) !== plan.pricePerNight;
+}
+
+// How many of the nights starting on checkIn (YYYY-MM-DD) are weekend nights.
+export function countWeekendNights(checkIn, nights) {
+  const start = Date.parse(checkIn);
+  if (!Number.isFinite(start)) return 0;
+  let count = 0;
+  for (let i = 0; i < nights; i++) {
+    if (WEEKEND_DAYS.includes(new Date(start + i * 86400000).getUTCDay())) count++;
+  }
+  return count;
+}
+
+// Pick the best price option for a stay length. The option's discount applies to weekday and weekend nights alike.
+// Without checkIn every night is priced as a weekday.
+export function priceFor(plan, nights, checkIn = '') {
   const options = [...(plan.priceOptions || [])].sort((a, b) => a.minNights - b.minNights);
   const minStay = options.length ? options[0].minNights : 1;
   const option = [...options].reverse().find((o) => nights >= o.minNights) || null;
   const discount = option ? option.discountPercent : 0;
-  const perNight = plan.pricePerNight * (1 - discount / 100);
-  return { option, discount, perNight, total: perNight * nights, minStay, full: plan.pricePerNight * nights };
+  const factor = 1 - discount / 100;
+  const weekendNights = countWeekendNights(checkIn, nights);
+  const weekdayNights = nights - weekendNights;
+  const full = plan.pricePerNight * weekdayNights + weekendPrice(plan) * weekendNights;
+  return {
+    option, discount, minStay, weekdayNights, weekendNights, full,
+    perNight: plan.pricePerNight * factor,
+    weekendPerNight: weekendPrice(plan) * factor,
+    total: full * factor,
+  };
 }
 
 export function fillSiteChrome(content) {

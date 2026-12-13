@@ -63,6 +63,7 @@ body.admin { background: var(--birch); padding-bottom: 100px; }
 .options-table td { padding: 6px; vertical-align: top; }
 .options-table input { padding: 8px 10px; }
 .options-table .preview { white-space: nowrap; color: var(--pine); font-weight: 700; padding-top: 14px; font-variant-numeric: tabular-nums; }
+.options-table .preview .weekend { display: block; color: var(--ink-soft); font-weight: 400; font-size: .9rem; }
 @media (max-width: 760px) {
   .options-table thead { display: none; }
   .options-table tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--sage-deep); padding: 8px 0; }

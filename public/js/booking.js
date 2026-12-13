@@ -1,4 +1,4 @@
-import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText } from './common.js';
+import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, weekendPrice, hasWeekendPrice } from './common.js';
 
 const picker = document.getElementById('plan-picker');
 const detail = document.getElementById('plan-detail');
@@ -41,11 +41,14 @@ function selectPlan(id, updateHash) {
 function priceRows(plan, activeOptionId) {
   const cur = content.site.currency;
   const options = plan.priceOptions.length ? plan.priceOptions : [{ id: 'base', label: 'ללילה', minNights: 1, discountPercent: 0, note: '' }];
+  const weekend = hasWeekendPrice(plan);
   return options.map((o) => {
-    const perNight = plan.pricePerNight * (1 - o.discountPercent / 100);
+    const factor = 1 - o.discountPercent / 100;
+    const perNight = plan.pricePerNight * factor;
     return h('tr', { class: o.id === activeOptionId ? 'active' : '' },
       h('td', {}, o.label || nightsText(o.minNights), o.note && h('span', { class: 'note' }, o.note)),
-      h('td', { class: 'num' }, money(perNight, cur)),
+      h('td', { class: 'num' }, money(perNight, cur),
+        weekend && h('span', { class: 'note' }, `${money(weekendPrice(plan) * factor, cur)} בסוף שבוע`)),
       h('td', { class: 'num hide-sm' }, o.discountPercent ? h('span', { class: 'save' }, `${o.discountPercent}% הנחה`) : 'מחיר רגיל'),
       h('td', { class: 'num hide-sm' }, `${money(perNight * o.minNights, cur)} ${forNights(o.minNights)}`));
   });
@@ -59,7 +62,7 @@ function renderDetail() {
   }
   const cur = content.site.currency;
   const nights = nightsBetween(state.checkIn, state.checkOut);
-  const quote = nights > 0 ? priceFor(plan, nights) : null;
+  const quote = nights > 0 ? priceFor(plan, nights, state.checkIn) : null;
   const minStay = priceFor(plan, 1).minStay;
   const tooShort = nights > 0 && nights < minStay;
 
@@ -90,8 +93,17 @@ function renderDetail() {
 
     quote && !tooShort
       ? h('div', { class: 'quote' },
-        h('span', {}, `${nightsText(nights)} × ${money(plan.pricePerNight, cur)}`),
-        h('span', { class: 'num' }, money(quote.full, cur)),
+        ...(quote.weekendNights && hasWeekendPrice(plan)
+          ? [
+            quote.weekdayNights ? h('span', {}, `${nightsText(quote.weekdayNights)} באמצע השבוע × ${money(plan.pricePerNight, cur)}`) : null,
+            quote.weekdayNights ? h('span', { class: 'num' }, money(plan.pricePerNight * quote.weekdayNights, cur)) : null,
+            h('span', {}, `${nightsText(quote.weekendNights)} בסוף שבוע × ${money(weekendPrice(plan), cur)}`),
+            h('span', { class: 'num' }, money(weekendPrice(plan) * quote.weekendNights, cur)),
+          ]
+          : [
+            h('span', {}, `${nightsText(nights)} × ${money(plan.pricePerNight, cur)}`),
+            h('span', { class: 'num' }, money(quote.full, cur)),
+          ]),
         quote.discount ? h('span', {}, `${quote.option.label} (${quote.discount}% הנחה)`) : null,
         quote.discount ? h('span', { class: 'num' }, `חוסכים ${money(quote.full - quote.total, cur)}`) : null,
         h('strong', {}, 'סה״כ'),
