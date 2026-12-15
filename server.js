@@ -44,9 +44,27 @@ async function readJson(file, fallback) {
 
 // Write to a temp file and rename, so a crash never leaves half-written JSON.
 async function writeJson(file, data) {
-  const tmp = `${file}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data, null, 2));
-  await fs.rename(tmp, file);
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2));
+    await fs.rename(tmp, file);
+  } catch (err) {
+    await fs.unlink(tmp).catch(() => {});
+    throw err;
+  }
+}
+
+// Change a JSON file one request at a time, so two requests that arrive together
+// can't both read the old file and overwrite each other's change.
+// `change` gets the current data and returns the data to save, or undefined to save nothing.
+const fileQueues = new Map();
+function updateJson(file, fallback, change) {
+  const run = (fileQueues.get(file) || Promise.resolve()).then(async () => {
+    const next = await change(await readJson(file, fallback));
+    if (next !== undefined) await writeJson(file, next);
+  });
+  fileQueues.set(file, run.catch(() => {})); // a failed change must not block the ones after it
+  return run;
 }
 
 async function getContent() {
@@ -211,7 +229,7 @@ app.get('/api/me', (req, res) => res.json({ admin: isAdmin(req) }));
 app.put('/api/content', requireAdmin, async (req, res, next) => {
   try {
     const content = cleanContent(req.body);
-    await writeJson(CONTENT_FILE, content);
+    await updateJson(CONTENT_FILE, null, () => content);
     res.json(content);
   } catch (e) { next(e); }
 });
@@ -219,7 +237,7 @@ app.put('/api/content', requireAdmin, async (req, res, next) => {
 app.post('/api/content/reset', requireAdmin, async (req, res, next) => {
   try {
     const defaults = await readJson(DEFAULT_CONTENT_FILE, {});
-    await writeJson(CONTENT_FILE, defaults);
+    await updateJson(CONTENT_FILE, null, () => defaults);
     res.json(defaults);
   } catch (e) { next(e); }
 });
@@ -280,7 +298,6 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const { option, discount } = quote;
     const total = Math.round(quote.total);
 
-    const requests = await readJson(REQUESTS_FILE, []);
     const entry = {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
@@ -301,8 +318,7 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       phone,
       message: str(b.message, 1000),
     };
-    requests.unshift(entry);
-    await writeJson(REQUESTS_FILE, requests.slice(0, 2000));
+    await updateJson(REQUESTS_FILE, [], (requests) => [entry, ...requests].slice(0, 2000));
     res.status(201).json({ ok: true, id: entry.id, estimatedTotal: total });
   } catch (e) { next(e); }
 });
@@ -315,19 +331,21 @@ app.patch('/api/booking-requests/:id', requireAdmin, async (req, res, next) => {
   try {
     const status = str(req.body?.status, 20);
     if (!['new', 'confirmed', 'declined', 'archived'].includes(status)) return res.status(400).json({ error: 'סטטוס לא מוכר.' });
-    const requests = await readJson(REQUESTS_FILE, []);
-    const entry = requests.find((r) => r.id === req.params.id);
+    let entry;
+    await updateJson(REQUESTS_FILE, [], (requests) => {
+      entry = requests.find((r) => r.id === req.params.id);
+      if (!entry) return undefined;
+      entry.status = status;
+      return requests;
+    });
     if (!entry) return res.status(404).json({ error: 'הבקשה לא נמצאה.' });
-    entry.status = status;
-    await writeJson(REQUESTS_FILE, requests);
     res.json(entry);
   } catch (e) { next(e); }
 });
 
 app.delete('/api/booking-requests/:id', requireAdmin, async (req, res, next) => {
   try {
-    const requests = await readJson(REQUESTS_FILE, []);
-    await writeJson(REQUESTS_FILE, requests.filter((r) => r.id !== req.params.id));
+    await updateJson(REQUESTS_FILE, [], (requests) => requests.filter((r) => r.id !== req.params.id));
     res.json({ ok: true });
   } catch (e) { next(e); }
 });
