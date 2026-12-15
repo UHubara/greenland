@@ -113,9 +113,9 @@ function renderDetail() {
 
     h('div', { class: 'field-row' },
       h('div', { class: 'field' }, h('label', { for: 'name' }, 'שם מלא'), h('input', { id: 'name', name: 'name', autocomplete: 'name', required: true, value: state.contact.name || '' })),
-      h('div', { class: 'field' }, h('label', { for: 'phone' }, 'טלפון'), h('input', { id: 'phone', name: 'phone', type: 'tel', autocomplete: 'tel', dir: 'ltr', value: state.contact.phone || '' }))),
-    h('div', { class: 'field' }, h('label', { for: 'email' }, 'אימייל'), h('input', { id: 'email', name: 'email', type: 'email', autocomplete: 'email', dir: 'ltr', value: state.contact.email || '' }),
-      h('p', { class: 'hint' }, 'השאירו טלפון או אימייל כדי שנוכל לאשר את ההזמנה.')),
+      h('div', { class: 'field' }, h('label', { for: 'phone' }, 'טלפון (וואטסאפ)'), h('input', { id: 'phone', name: 'phone', type: 'tel', autocomplete: 'tel', dir: 'ltr', required: true, placeholder: '050-1234567', value: state.contact.phone || '' }),
+        h('p', { class: 'hint' }, 'נשלח לכאן את פרטי הבקשה בוואטסאפ.'))),
+    h('div', { class: 'field' }, h('label', { for: 'email' }, 'אימייל (לא חובה)'), h('input', { id: 'email', name: 'email', type: 'email', autocomplete: 'email', dir: 'ltr', value: state.contact.email || '' })),
     h('div', { class: 'field' }, h('label', { for: 'message' }, 'משהו שחשוב שנדע? (לא חובה)'), h('textarea', { id: 'message', name: 'message', rows: 3 }, state.contact.message || '')),
     status,
     h('button', { class: 'btn', type: 'submit' }, 'שליחת בקשת הזמנה'),
@@ -131,11 +131,12 @@ function renderDetail() {
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
     try {
-      await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id } });
+      const result = await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id } });
       state.contact = {};
       form.replaceChildren(
         h('h3', {}, 'בקשת ההזמנה נשלחה'),
-        h('p', {}, `תודה, ${data.name}. קיבלנו את הבקשה שלכם למסלול "${plan.name}", ${nightsText(nights)} החל מ-${dateText(state.checkIn)}. ניצור איתכם קשר ${data.email ? `במייל ${data.email}` : `בטלפון ${data.phone}`} כדי לאשר.`),
+        h('p', {}, `תודה, ${data.name}. קיבלנו את הבקשה שלכם למסלול "${plan.name}", ${nightsText(nights)} החל מ-${dateText(state.checkIn)}. `
+          + (result.whatsapp ? `פרטי הבקשה יישלחו אליכם בוואטסאפ למספר ${data.phone}, וניצור איתכם קשר כדי לאשר.` : `ניצור איתכם קשר בטלפון ${data.phone} כדי לאשר.`)),
         h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => renderDetail() }, 'בקשה נוספת'));
     } catch (err) {
       status.replaceChildren(h('p', { class: 'notice error' }, err.message));

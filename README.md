@@ -103,7 +103,7 @@ The arched photo frames are the `.arch` class.
 - Replace the placeholder illustrations with real photos in the admin panel (Photos tab).
 - Update the address, phone and email in the admin panel (פרטי המקום tab). The site name is "Greenland" in Latin letters; change it to "גרינלנד" there if you prefer.
 - If you ran an earlier English version, click "שחזור תוכן התבנית" in the admin panel (or delete `data/content.json`) to load the Hebrew content.
-- Booking requests are stored on the server and shown in the admin panel. They are not sent by email yet. Hook up an email service in `server.js` (`POST /api/booking-requests`) if you want a notification for each request.
+- Booking requests are stored on the server and shown in the admin panel. To send each guest a WhatsApp message about their request, set up WhatsApp (see below).
 - Admin sessions are kept in memory, so restarting the server signs the admin out. That is fine for a single server. Use a session store if you run several.
 
 ## Deploy on Render
@@ -125,3 +125,42 @@ Settings used in production:
 | `ADMIN_USER` / `ADMIN_PASSWORD` | | Admin sign-in |
 
 Run only one instance: sessions and the file queue live in the server's memory. Render's disk snapshots are taken daily; download `/var/data` from the Render shell if you want your own backup.
+
+## WhatsApp booking messages
+
+When a guest sends a booking request, the site sends them a WhatsApp template message from your business number. The booking is saved first, so it is kept even if WhatsApp fails. The admin panel shows each booking's message status, and a **שליחה מחדש** button when sending failed. Guests must enter a phone number; Israeli numbers like `050-1234567` are converted to `972501234567`.
+
+It uses the WhatsApp Business Cloud API from Meta. Set it up once:
+
+1. In [Meta for Developers](https://developers.facebook.com/), create an app of type **Business** and add the **WhatsApp** product. Connect it to your Meta Business account.
+2. Add your business phone number under **WhatsApp > API Setup** and verify it. A number already used in the WhatsApp or WhatsApp Business app must be removed from that app first (or use a new number). Copy the **Phone number ID**.
+3. In **WhatsApp Manager > Message templates**, create a template:
+   - Name: `booking_received`
+   - Category: **Utility**
+   - Language: **Hebrew** (`he`)
+   - Body (the six values are filled in by the site, in this order):
+
+     ```
+     שלום {{1}}, קיבלנו את בקשת ההזמנה שלך בגרינלנד 🌲
+     מסלול: {{2}}
+     תאריכים: {{3}} עד {{4}} ({{5}})
+     מחיר משוער: {{6}}
+     ניצור איתך קשר בקרוב כדי לאשר את ההזמנה.
+     ```
+
+   - Sample values for Meta's review: `דנה`, `ביקור רגיל`, `4.3.2027`, `7.3.2027`, `3 לילות`, `2,400 ₪`.
+
+   Wait until the template is **Approved**. You can change the wording, but keep six values in this order.
+4. Create a permanent access token: in **Business Settings > Users > System users**, add a system user, give it the WhatsApp app and your WhatsApp account with full control, and generate a token with the `whatsapp_business_messaging` and `whatsapp_business_management` permissions. Tokens from the API Setup page expire after 24 hours.
+5. Add a payment method in WhatsApp Manager. Meta charges per template message.
+6. Set the settings, locally in `.env` or on Render under **Environment**, then restart or redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `WHATSAPP_TOKEN` | The permanent access token |
+| `WHATSAPP_PHONE_NUMBER_ID` | The Phone number ID (not the phone number itself) |
+| `WHATSAPP_TEMPLATE` | Template name, default `booking_received` |
+| `WHATSAPP_TEMPLATE_LANG` | Template language code, default `he` |
+| `WHATSAPP_COUNTRY_CODE` | Added to local numbers that start with 0, default `972` |
+
+When the server starts it prints `WhatsApp booking messages: on` or `off`. With the first two settings empty, bookings work as before without messages.

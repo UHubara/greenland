@@ -292,6 +292,28 @@ function updateBadge() {
   badge.textContent = n;
 }
 
+const WHATSAPP_LABELS = { sending: 'בשליחה…', sent: 'נשלחה לאורח', failed: 'השליחה נכשלה' };
+
+// The WhatsApp message status of a booking, with a button to try again if it failed.
+function whatsappLine(r) {
+  const w = r.whatsapp;
+  if (!w || !WHATSAPP_LABELS[w.status]) return null;
+  return h('p', { class: `hint wa wa-${w.status}` },
+    `הודעת וואטסאפ: ${WHATSAPP_LABELS[w.status]}`,
+    w.status === 'failed' && w.error ? ` (${w.error})` : '',
+    w.status === 'failed' && h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: async (e) => {
+      e.target.disabled = true;
+      try {
+        Object.assign(r, await api(`/api/booking-requests/${r.id}/whatsapp`, { method: 'POST' }));
+        render();
+        toast('הודעת הוואטסאפ נשלחה');
+      } catch (err) {
+        handleError(err);
+        await loadRequests(); // shows the new error
+      }
+    } }, 'שליחה מחדש'));
+}
+
 function renderRequests() {
   return [
     head('בקשות הזמנה', 'בקשות שנשלחו מדף ההזמנה. צרו קשר עם האורחים כדי לאשר, ואז עדכנו את הסטטוס.',
@@ -303,7 +325,8 @@ function renderRequests() {
             h('h3', {}, `${r.name}, ${r.planName}`),
             h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע)` : ''}, ${guestsText(r.guests)}`),
             h('p', {}, r.phone && h('a', { href: `tel:${r.phone}`, dir: 'ltr' }, r.phone), r.phone && r.email ? ', ' : '', r.email && h('a', { href: `mailto:${r.email}`, dir: 'ltr' }, r.email)),
-            h('p', { class: 'hint' }, `התקבלה ב-${new Date(r.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`)),
+            h('p', { class: 'hint' }, `התקבלה ב-${new Date(r.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`),
+            whatsappLine(r)),
           h('div', {},
             h('p', { class: 'money' }, money(r.estimatedTotal, r.currency)),
             h('p', { class: 'hint', style: 'text-align:end' }, r.discountPercent ? `${r.priceOption}, ${r.discountPercent}% הנחה` : r.priceOption || 'מחיר רגיל'),

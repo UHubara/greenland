@@ -5,7 +5,8 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { priceFor } from './public/js/common.js';
+import { priceFor, dateText, nightsText, money } from './public/js/common.js';
+import { whatsappEnabled, toWhatsAppNumber, sendBookingTemplate } from './whatsapp.js';
 
 // Load .env if present (Node 20.12+).
 try { process.loadEnvFile(); } catch { /* no .env file */ }
@@ -288,7 +289,8 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
     if (!plan) return res.status(400).json({ error: 'יש לבחור מסלול.' });
-    if (!name || (!email && !phone)) return res.status(400).json({ error: 'יש למלא שם, וגם טלפון או אימייל.' });
+    if (!name || !phone) return res.status(400).json({ error: 'יש למלא שם ומספר טלפון.' });
+    if (!toWhatsAppNumber(phone)) return res.status(400).json({ error: 'מספר הטלפון לא נראה תקין. כתבו אותו כמו 050-1234567.' });
     if (!dateRe.test(checkIn) || !dateRe.test(checkOut)) return res.status(400).json({ error: 'יש לבחור תאריך הגעה ותאריך עזיבה.' });
     const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
     if (!(nights >= 1 && nights <= 60)) return res.status(400).json({ error: 'תאריך העזיבה צריך להיות בין לילה אחד ל-60 לילות אחרי תאריך ההגעה.' });
@@ -318,9 +320,47 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       email,
       phone,
       message: str(b.message, 1000),
+      whatsapp: whatsappEnabled ? { status: 'sending' } : { status: 'off' },
     };
     await updateJson(REQUESTS_FILE, [], (requests) => [entry, ...requests].slice(0, 2000));
-    res.status(201).json({ ok: true, id: entry.id, estimatedTotal: total });
+    res.status(201).json({ ok: true, id: entry.id, estimatedTotal: total, whatsapp: whatsappEnabled });
+    // Send after answering, so the guest never waits for WhatsApp and the booking is saved even if it fails.
+    if (whatsappEnabled) sendBookingWhatsApp(entry).catch((err) => console.error('WhatsApp:', err));
+  } catch (e) { next(e); }
+});
+
+// Send the booking template to the guest and record the result on the booking.
+async function sendBookingWhatsApp(entry) {
+  const result = await sendBookingTemplate(toWhatsAppNumber(entry.phone), [
+    entry.name,                                   // {{1}}
+    entry.planName,                               // {{2}}
+    dateText(entry.checkIn),                      // {{3}}
+    dateText(entry.checkOut),                     // {{4}}
+    nightsText(entry.nights),                     // {{5}}
+    money(entry.estimatedTotal, entry.currency),  // {{6}}
+  ]);
+  if (!result.ok) console.error(`WhatsApp message for booking ${entry.id} failed: ${result.error}`);
+  const whatsapp = result.ok
+    ? { status: 'sent', at: new Date().toISOString(), messageId: result.id }
+    : { status: 'failed', at: new Date().toISOString(), error: str(result.error, 300) };
+  await updateJson(REQUESTS_FILE, [], (requests) => {
+    const r = requests.find((x) => x.id === entry.id);
+    if (!r) return undefined;
+    r.whatsapp = whatsapp;
+    return requests;
+  });
+  return whatsapp;
+}
+
+app.post('/api/booking-requests/:id/whatsapp', requireAdmin, async (req, res, next) => {
+  try {
+    if (!whatsappEnabled) return res.status(400).json({ error: 'וואטסאפ לא מחובר. הגדירו את WHATSAPP_TOKEN ו-WHATSAPP_PHONE_NUMBER_ID.' });
+    const entry = (await readJson(REQUESTS_FILE, [])).find((r) => r.id === req.params.id);
+    if (!entry) return res.status(404).json({ error: 'הבקשה לא נמצאה.' });
+    if (!toWhatsAppNumber(entry.phone)) return res.status(400).json({ error: 'לבקשה הזו אין מספר טלפון תקין.' });
+    const whatsapp = await sendBookingWhatsApp(entry);
+    if (whatsapp.status !== 'sent') return res.status(502).json({ error: `השליחה נכשלה: ${whatsapp.error}` });
+    res.json({ ...entry, whatsapp });
   } catch (e) { next(e); }
 });
 
@@ -382,4 +422,5 @@ if (!existsSync(CONTENT_FILE)) await writeJson(CONTENT_FILE, await readJson(DEFA
 app.listen(PORT, () => {
   console.log(`Greenland is running at http://localhost:${PORT}`);
   console.log(`Data: ${DATA_DIR}  Uploads: ${UPLOAD_DIR}`);
+  console.log(whatsappEnabled ? 'WhatsApp booking messages: on' : 'WhatsApp booking messages: off (WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID not set)');
 });

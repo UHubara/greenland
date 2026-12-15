@@ -110,3 +110,6 @@ body.admin { background: var(--birch); padding-bottom: 100px; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: var(--danger); }
+
+.request .wa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.request .wa-failed { color: var(--danger); }
