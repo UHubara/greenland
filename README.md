@@ -56,9 +56,9 @@ A stay gets the option with the highest "From nights" it reaches. The first opti
 | What | Where |
 | --- | --- |
 | Template content (used on first run and by "Restore template content") | `data/default-content.json` |
-| Live content edited in the admin panel | `data/content.json` (created automatically, not in git) |
-| Booking requests | `data/booking-requests.json` (not in git) |
-| Uploaded photos | `uploads/` (not in git) |
+| Live content edited in the admin panel | `data/content.json`, or `$DATA_DIR/content.json` (created automatically, not in git) |
+| Booking requests | `data/booking-requests.json`, or `$DATA_DIR/booking-requests.json` (not in git) |
+| Uploaded photos | `uploads/`, or `$UPLOAD_DIR` (not in git) |
 | Placeholder illustrations | `public/images/` |
 
 Back up `data/` and `uploads/` on your server. They hold everything the admin has changed.
@@ -105,3 +105,23 @@ The arched photo frames are the `.arch` class.
 - If you ran an earlier English version, click "שחזור תוכן התבנית" in the admin panel (or delete `data/content.json`) to load the Hebrew content.
 - Booking requests are stored on the server and shown in the admin panel. They are not sent by email yet. Hook up an email service in `server.js` (`POST /api/booking-requests`) if you want a notification for each request.
 - Admin sessions are kept in memory, so restarting the server signs the admin out. That is fine for a single server. Use a session store if you run several.
+
+## Deploy on Render
+
+The site saves bookings, content and photos as files, so it needs a host with a persistent disk. `render.yaml` sets this up on Render: a web service on the Starter plan in Frankfurt, with a 1 GB disk mounted at `/var/data`.
+
+1. In Render, choose **New > Blueprint**, connect GitHub and pick this repository.
+2. When Render asks for `ADMIN_PASSWORD`, enter a long password only you know.
+3. Click **Apply**. The site goes live at `https://greenland.onrender.com` (or similar). Every push to `main` deploys again; the files on the disk are kept.
+4. To use your own domain, open the service, go to **Settings > Custom Domains** and add it. Render shows the DNS records to add at your domain registrar. HTTPS is set up automatically.
+
+Settings used in production:
+
+| Variable | Value | Meaning |
+| --- | --- | --- |
+| `NODE_ENV` | `production` | Requires `ADMIN_PASSWORD`; the sign-in cookie is sent over HTTPS only |
+| `DATA_DIR` | `/var/data` | Where `content.json` and `booking-requests.json` are kept |
+| `UPLOAD_DIR` | `/var/data/uploads` | Where uploaded photos are kept |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | | Admin sign-in |
+
+Run only one instance: sessions and the file queue live in the server's memory. Render's disk snapshots are taken daily; download `/var/data` from the Render shell if you want your own backup.

@@ -1,0 +1,28 @@
+# Render Blueprint: in Render, choose New > Blueprint and pick this repository.
+services:
+  - type: web
+    name: greenland
+    runtime: node
+    plan: starter            # a persistent disk needs a paid plan
+    region: frankfurt        # closest Render region to Israel
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true         # redeploys on every push to main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false          # Render asks for it when you create the service; never commit it
+    disk:
+      name: greenland-data
+      mountPath: /var/data   # bookings, site content and uploaded photos live here
+      sizeGB: 1

@@ -11,10 +11,11 @@ import { priceFor } from './public/js/common.js';
 try { process.loadEnvFile(); } catch { /* no .env file */ }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, 'data');
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+// Live data and uploads can live outside the app folder (on Render: a persistent disk).
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, 'uploads'));
 const CONTENT_FILE = path.join(DATA_DIR, 'content.json');
-const DEFAULT_CONTENT_FILE = path.join(DATA_DIR, 'default-content.json');
+const DEFAULT_CONTENT_FILE = path.join(__dirname, 'data', 'default-content.json'); // part of the code, always in the repo
 const REQUESTS_FILE = path.join(DATA_DIR, 'booking-requests.json');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -374,7 +375,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'אירעה שגיאה בשרת. בדקו את יומן השרת.' });
 });
 
+await fs.mkdir(DATA_DIR, { recursive: true });
 await fs.mkdir(UPLOAD_DIR, { recursive: true });
 if (!existsSync(CONTENT_FILE)) await writeJson(CONTENT_FILE, await readJson(DEFAULT_CONTENT_FILE, {}));
 
-app.listen(PORT, () => console.log(`Greenland is running at http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Greenland is running at http://localhost:${PORT}`);
+  console.log(`Data: ${DATA_DIR}  Uploads: ${UPLOAD_DIR}`);
+});
