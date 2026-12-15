@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { priceFor, dateText, nightsText, money } from './public/js/common.js';
+import { priceFor, dateText, nightsText, money, fullNights, nightsOf, suiteCountOf, addDays, HOLDING_STATUSES } from './public/js/common.js';
 import { whatsappEnabled, toWhatsAppNumber, sendBookingTemplate } from './whatsapp.js';
 
 // Load .env if present (Node 20.12+).
@@ -153,6 +153,7 @@ function cleanContent(input = {}) {
       currency: str(site.currency, 6) || '₪',
       checkIn: str(site.checkIn, 20),
       checkOut: str(site.checkOut, 20),
+      suiteCount: Math.round(num(site.suiteCount, 1, 50)),
       heroImage: imageUrl(site.heroImage),
     },
     highlights: (Array.isArray(input.highlights) ? input.highlights : []).slice(0, 12).map((h) => ({
@@ -274,6 +275,22 @@ app.delete('/api/uploads/:name', requireAdmin, async (req, res, next) => {
 });
 
 // Booking requests
+// Nights of a stay on which all suites are already taken.
+function takenNights(requests, suiteCount, checkIn, checkOut) {
+  const full = fullNights(requests, suiteCount);
+  return nightsOf(checkIn, checkOut).filter((night) => full.has(night));
+}
+
+// Public: which nights are fully booked, so the calendar can grey them out. Dates only, no guest details.
+app.get('/api/availability', async (req, res, next) => {
+  try {
+    const [content, requests] = await Promise.all([getContent(), readJson(REQUESTS_FILE, [])]);
+    const from = addDays(new Date().toISOString().slice(0, 10), -1);
+    res.set('Cache-Control', 'no-store');
+    res.json({ fullNights: [...fullNights(requests, suiteCountOf(content))].filter((d) => d >= from).sort() });
+  } catch (e) { next(e); }
+});
+
 const bookingLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'נשלחו יותר מדי בקשות מהחיבור הזה. אפשר להתקשר אלינו במקום.' });
 
 app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
@@ -322,7 +339,16 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       message: str(b.message, 1000),
       whatsapp: whatsappEnabled ? { status: 'sending' } : { status: 'off' },
     };
-    await updateJson(REQUESTS_FILE, [], (requests) => [entry, ...requests].slice(0, 2000));
+    // Check and save in one queued step, so two guests can't both take the last suite on the same night.
+    let taken = [];
+    await updateJson(REQUESTS_FILE, [], (requests) => {
+      taken = takenNights(requests, suiteCountOf(content), checkIn, checkOut);
+      if (taken.length) return undefined;
+      return [entry, ...requests].slice(0, 2000);
+    });
+    if (taken.length) {
+      return res.status(409).json({ error: `אין סוויטה פנויה ב${taken.length === 1 ? 'לילה של' : 'לילות של'} ${taken.map(dateText).join(', ')}. בחרו תאריכים אחרים.`, takenNights: taken });
+    }
     res.status(201).json({ ok: true, id: entry.id, estimatedTotal: total, whatsapp: whatsappEnabled });
     // Send after answering, so the guest never waits for WhatsApp and the booking is saved even if it fails.
     if (whatsappEnabled) sendBookingWhatsApp(entry).catch((err) => console.error('WhatsApp:', err));
@@ -372,14 +398,22 @@ app.patch('/api/booking-requests/:id', requireAdmin, async (req, res, next) => {
   try {
     const status = str(req.body?.status, 20);
     if (!['new', 'confirmed', 'declined', 'archived'].includes(status)) return res.status(400).json({ error: 'סטטוס לא מוכר.' });
+    const suiteCount = suiteCountOf(await getContent());
     let entry;
+    let taken = [];
     await updateJson(REQUESTS_FILE, [], (requests) => {
       entry = requests.find((r) => r.id === req.params.id);
       if (!entry) return undefined;
+      // Moving a declined or archived request back to new/confirmed takes its nights again: check they are still free.
+      if (HOLDING_STATUSES.includes(status) && !HOLDING_STATUSES.includes(entry.status)) {
+        taken = takenNights(requests, suiteCount, entry.checkIn, entry.checkOut);
+        if (taken.length) return undefined;
+      }
       entry.status = status;
       return requests;
     });
     if (!entry) return res.status(404).json({ error: 'הבקשה לא נמצאה.' });
+    if (taken.length) return res.status(409).json({ error: `אי אפשר: כל הסוויטות כבר תפוסות ב-${taken.map(dateText).join(', ')}.` });
     res.json(entry);
   } catch (e) { next(e); }
 });

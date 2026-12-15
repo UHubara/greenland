@@ -1,13 +1,125 @@
-import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, weekendPrice, hasWeekendPrice } from './common.js';
+import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, weekendPrice, hasWeekendPrice, addDays, nightsOf } from './common.js';
 
 const picker = document.getElementById('plan-picker');
 const detail = document.getElementById('plan-detail');
 
 let content = null;
-const state = { planId: null, checkIn: '', checkOut: '', guests: 2, contact: {} };
+let fullNights = new Set(); // nights on which every suite is taken
+const state = { planId: null, checkIn: '', checkOut: '', guests: 2, contact: {}, month: '', calMessage: '' };
 
-const iso = (d) => d.toISOString().slice(0, 10);
+const MAX_NIGHTS = 60;
+const MONTHS_AHEAD = 18;
 const nightsBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) : 0);
+const pad = (n) => String(n).padStart(2, '0');
+// Today in the guest's own time zone, as YYYY-MM-DD.
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const monthOf = (iso) => `${iso.slice(0, 7)}-01`;
+const shiftMonth = (first, n) => { const d = new Date(Date.parse(first)); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+const monthName = (first) => new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.parse(first));
+const longDate = (iso) => new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.parse(iso));
+
+async function loadAvailability() {
+  try {
+    const { fullNights: list } = await api('/api/availability');
+    fullNights = new Set(list);
+  } catch { /* the server checks again when the request is sent */ }
+}
+
+function minStayOf(plan) { return priceFor(plan, 1).minStay; }
+const isFree = (from, to) => nightsOf(from, to).every((n) => !fullNights.has(n));
+
+// A stay can start on `day` if the plan's minimum stay fits before the next booked night.
+function canCheckIn(day, plan) {
+  return day >= todayIso() && isFree(day, addDays(day, minStayOf(plan)));
+}
+// While a check-in day is chosen, `day` can end the stay if it is long enough and every night in between is free.
+function canCheckOut(day, plan) {
+  if (!state.checkIn || state.checkOut) return false;
+  const n = nightsBetween(state.checkIn, day);
+  return n >= minStayOf(plan) && n <= MAX_NIGHTS && isFree(state.checkIn, day);
+}
+
+// Drop the chosen dates if they no longer fit (another plan's minimum stay, or nights booked meanwhile).
+function keepValidDates(plan) {
+  if (state.checkIn && !canCheckIn(state.checkIn, plan)) { state.checkIn = ''; state.checkOut = ''; }
+  if (state.checkOut) {
+    const n = nightsBetween(state.checkIn, state.checkOut);
+    if (n < minStayOf(plan) || !isFree(state.checkIn, state.checkOut)) state.checkOut = '';
+  }
+}
+
+function pickDay(day, plan) {
+  if (canCheckOut(day, plan)) {
+    state.checkOut = day;
+    state.calMessage = '';
+  } else if (canCheckIn(day, plan)) {
+    state.checkIn = day;
+    state.checkOut = '';
+    state.calMessage = 'עכשיו בחרו את תאריך העזיבה.';
+  }
+  renderDetail();
+  detail.querySelector(`.calendar [data-date="${day}"]`)?.focus();
+}
+
+function renderCalendar(plan) {
+  const today = todayIso();
+  const first = state.month || monthOf(state.checkIn || today);
+  const firstAllowed = monthOf(today);
+  const lastAllowed = shiftMonth(firstAllowed, MONTHS_AHEAD);
+  const choosingOut = state.checkIn && !state.checkOut;
+
+  const days = [];
+  const lead = new Date(Date.parse(first)).getUTCDay(); // weeks start on Sunday
+  for (let i = 0; i < lead; i++) days.push(h('span', { class: 'cal-blank', 'aria-hidden': 'true' }));
+  for (let day = first; day < shiftMonth(first, 1); day = addDays(day, 1)) {
+    const full = fullNights.has(day);
+    const asOut = canCheckOut(day, plan);
+    const usable = asOut || canCheckIn(day, plan);
+    const start = day === state.checkIn;
+    const end = day === state.checkOut;
+    const inRange = state.checkIn && state.checkOut && day > state.checkIn && day < state.checkOut;
+    const label = [longDate(day),
+      start && 'תאריך הגעה', end && 'תאריך עזיבה',
+      full && (asOut ? 'הלילה תפוס, אפשר לעזוב בבוקר' : 'תפוס'),
+      !usable && !full && day >= today && 'לא זמין'].filter(Boolean).join(', ');
+    days.push(h('button', {
+      type: 'button',
+      class: ['cal-day', full && 'full', start && 'start', end && 'end', inRange && 'in-range', day === today && 'today'].filter(Boolean).join(' '),
+      'data-date': day,
+      'aria-label': label,
+      'aria-pressed': String(start || end),
+      disabled: !usable && !start && !end,
+      onclick: () => pickDay(day, plan),
+    }, String(Number(day.slice(8)))));
+  }
+
+  const nav = (delta, text, disabled) => h('button', {
+    type: 'button', class: 'cal-nav', 'aria-label': text, disabled,
+    onclick: () => { state.month = shiftMonth(first, delta); renderDetail(); detail.querySelector(`.cal-nav[data-dir="${delta}"]`)?.focus(); },
+    'data-dir': delta,
+  }, delta < 0 ? '›' : '‹'); // right-to-left: the previous month is on the right
+
+  return h('div', { class: 'calendar' },
+    h('div', { class: 'cal-head' },
+      nav(-1, 'החודש הקודם', first <= firstAllowed),
+      h('strong', { 'aria-live': 'polite' }, monthName(first)),
+      nav(1, 'החודש הבא', first >= lastAllowed)),
+    h('div', { class: 'cal-grid', role: 'group', 'aria-label': `ימים ב${monthName(first)}` },
+      ...['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((d) => h('span', { class: 'cal-dow', 'aria-hidden': 'true' }, d)),
+      ...days),
+    h('div', { class: 'cal-legend' },
+      h('span', {}, h('i', { class: 'swatch chosen' }), 'התאריכים שבחרתם'),
+      h('span', {}, h('i', { class: 'swatch full' }), 'תפוס')),
+    h('p', { class: 'cal-summary' },
+      h('span', {}, 'הגעה: ', h('strong', {}, state.checkIn ? dateText(state.checkIn) : '—')),
+      h('span', {}, 'עזיבה: ', h('strong', {}, state.checkOut ? dateText(state.checkOut) : choosingOut ? 'בחרו בלוח' : '—')),
+      (state.checkIn || state.checkOut) && h('button', { type: 'button', class: 'link-btn', onclick: () => {
+        state.checkIn = ''; state.checkOut = ''; state.calMessage = ''; renderDetail();
+      } }, 'ניקוי')),
+    h('p', { class: 'hint', 'aria-live': 'polite' }, state.calMessage || (state.checkIn ? '' : 'בחרו בלוח את תאריך ההגעה.')),
+    h('input', { type: 'hidden', name: 'checkIn', value: state.checkIn }),
+    h('input', { type: 'hidden', name: 'checkOut', value: state.checkOut }));
+}
 
 function currentPlan() {
   return content.plans.find((p) => p.id === state.planId) || content.plans[0];
@@ -27,11 +139,7 @@ function renderPicker() {
 function selectPlan(id, updateHash) {
   state.planId = id;
   const plan = currentPlan();
-  const minStay = priceFor(plan, 1).minStay;
-  if (state.checkIn && nightsBetween(state.checkIn, state.checkOut) < minStay) {
-    const out = new Date(state.checkIn); out.setDate(out.getDate() + minStay);
-    state.checkOut = iso(out);
-  }
+  keepValidDates(plan);
   state.guests = Math.min(state.guests, plan.maxGuests || 2);
   if (updateHash) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
   renderPicker();
@@ -63,30 +171,15 @@ function renderDetail() {
   const cur = content.site.currency;
   const nights = nightsBetween(state.checkIn, state.checkOut);
   const quote = nights > 0 ? priceFor(plan, nights, state.checkIn) : null;
-  const minStay = priceFor(plan, 1).minStay;
+  const minStay = minStayOf(plan);
   const tooShort = nights > 0 && nights < minStay;
-
-  const today = iso(new Date());
-  const minOut = state.checkIn ? iso(new Date(Date.parse(state.checkIn) + minStay * 86400000)) : today;
 
   const status = h('div', { 'aria-live': 'polite' });
 
   const form = h('form', { class: 'booking-box', novalidate: true },
     h('h3', {}, 'בקשת הזמנה'),
+    h('fieldset', { class: 'field dates' }, h('legend', {}, 'תאריכים'), renderCalendar(plan)),
     h('div', { class: 'field-row' },
-      h('div', { class: 'field' }, h('label', { for: 'checkIn' }, 'תאריך הגעה'),
-        h('input', { type: 'date', id: 'checkIn', name: 'checkIn', min: today, value: state.checkIn, required: true,
-          onchange: (e) => {
-            state.checkIn = e.target.value;
-            if (state.checkIn && nightsBetween(state.checkIn, state.checkOut) < minStay) {
-              state.checkOut = iso(new Date(Date.parse(state.checkIn) + minStay * 86400000));
-            }
-            renderDetail();
-            document.getElementById('checkOut')?.focus();
-          } })),
-      h('div', { class: 'field' }, h('label', { for: 'checkOut' }, 'תאריך עזיבה'),
-        h('input', { type: 'date', id: 'checkOut', name: 'checkOut', min: minOut, value: state.checkOut, required: true,
-          onchange: (e) => { state.checkOut = e.target.value; renderDetail(); document.getElementById('guests')?.focus(); } })),
       h('div', { class: 'field' }, h('label', { for: 'guests' }, 'מספר אורחים'),
         h('select', { id: 'guests', name: 'guests', onchange: (e) => { state.guests = Number(e.target.value); } },
           ...Array.from({ length: plan.maxGuests || 2 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === state.guests }, guestsText(i + 1)))))),
@@ -128,17 +221,33 @@ function renderDetail() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    if (!state.checkIn || !state.checkOut) {
+      status.replaceChildren(h('p', { class: 'notice error' }, 'בחרו בלוח תאריך הגעה ותאריך עזיבה.'));
+      detail.querySelector('.calendar .cal-day:not([disabled])')?.focus();
+      return;
+    }
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
     try {
       const result = await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id } });
-      state.contact = {};
+      const checkIn = state.checkIn;
+      Object.assign(state, { contact: {}, checkIn: '', checkOut: '', calMessage: '' });
+      loadAvailability(); // these nights may now be full
       form.replaceChildren(
         h('h3', {}, 'בקשת ההזמנה נשלחה'),
-        h('p', {}, `תודה, ${data.name}. קיבלנו את הבקשה שלכם למסלול "${plan.name}", ${nightsText(nights)} החל מ-${dateText(state.checkIn)}. `
+        h('p', {}, `תודה, ${data.name}. קיבלנו את הבקשה שלכם למסלול "${plan.name}", ${nightsText(nights)} החל מ-${dateText(checkIn)}. `
           + (result.whatsapp ? `פרטי הבקשה יישלחו אליכם בוואטסאפ למספר ${data.phone}, וניצור איתכם קשר כדי לאשר.` : `ניצור איתכם קשר בטלפון ${data.phone} כדי לאשר.`)),
         h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => renderDetail() }, 'בקשה נוספת'));
     } catch (err) {
+      if (err.status === 409) {
+        // Someone else took these nights meanwhile: refresh the calendar and ask for other dates.
+        await loadAvailability();
+        keepValidDates(plan);
+        state.calMessage = err.message;
+        renderDetail();
+        detail.querySelector('.calendar')?.scrollIntoView({ block: 'center' });
+        return;
+      }
       status.replaceChildren(h('p', { class: 'notice error' }, err.message));
       btn.disabled = false;
     }
@@ -161,7 +270,7 @@ function renderDetail() {
   );
 }
 
-getContent().then((c) => {
+Promise.all([getContent(), loadAvailability()]).then(([c]) => {
   content = c;
   content.site ||= {};
   content.plans ||= [];

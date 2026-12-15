@@ -110,7 +110,9 @@ function renderDetails() {
         field('טלפון', s.phone, set('phone'), { type: 'tel', dir: 'ltr' }),
         field('אימייל', s.email, set('email'), { type: 'email', dir: 'ltr' }),
         field('כתובת', s.address, set('address')),
-        field('סמל מטבע', s.currency, set('currency'), { maxlength: 6, hint: 'למשל ₪, $ או €.' }))),
+        field('סמל מטבע', s.currency, set('currency'), { maxlength: 6, hint: 'למשל ₪, $ או €.' }),
+        field('מספר הסוויטות', s.suiteCount || 1, set('suiteCount'), { type: 'number', min: 1, max: 50,
+          hint: 'כל המסלולים חולקים את הסוויטות האלה. לילה מסומן כתפוס ביומן כשכל הסוויטות בו תפוסות (בקשות חדשות ומאושרות).' }))),
     h('div', { class: 'box' },
       h('h2', {}, 'מה יש בכל סוויטה'),
       h('p', { class: 'hint' }, 'נקודות קצרות שמופיעות בדף הבית.'),
@@ -333,7 +335,7 @@ function renderRequests() {
             h('div', { class: 'controls' },
               h('select', { 'aria-label': `סטטוס הבקשה של ${r.name}`, onchange: async (e) => {
                 try { Object.assign(r, await api(`/api/booking-requests/${r.id}`, { method: 'PATCH', body: { status: e.target.value } })); render(); toast(`הסטטוס עודכן: ${STATUS_LABELS[r.status]}`); }
-                catch (err) { handleError(err); }
+                catch (err) { handleError(err); render(); } // put the menu back to the saved status
               } }, ...Object.entries(STATUS_LABELS).map(([v, l]) => h('option', { value: v, selected: r.status === v }, l))),
               h('button', { class: 'btn btn-danger btn-small', type: 'button', onclick: async () => {
                 if (!confirm(`למחוק את הבקשה של ${r.name}? אי אפשר לבטל את הפעולה.`)) return;

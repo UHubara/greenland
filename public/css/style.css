@@ -289,6 +289,40 @@ textarea { min-height: 110px; resize: vertical; }
 .quote span { color: var(--ink-soft); }
 .quote .num { text-align: end; font-variant-numeric: tabular-nums; }
 
+/* ---------- availability calendar ---------- */
+fieldset.dates { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+fieldset.dates legend { font-weight: 600; font-size: .95rem; color: var(--pine); margin-bottom: 6px; padding: 0; }
+.calendar { border: 1.5px solid var(--lichen); border-radius: var(--radius-s); padding: 12px; background: var(--white); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-head strong { color: var(--pine); }
+.cal-nav {
+  width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--lichen); background: var(--white);
+  color: var(--pine); font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.cal-nav:hover:not(:disabled) { background: var(--sage); }
+.cal-nav:disabled { opacity: .35; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-dow { text-align: center; font-size: .8rem; color: var(--ink-soft); padding: 4px 0; }
+.cal-day {
+  height: 42px; border: 0; border-radius: var(--radius-s); background: transparent;
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); cursor: pointer;
+}
+.cal-day:hover:not(:disabled) { background: var(--sage); }
+.cal-day:focus-visible, .cal-nav:focus-visible { outline: 3px solid color-mix(in srgb, var(--fern) 45%, transparent); outline-offset: 1px; }
+.cal-day.today { font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--lichen); }
+.cal-day:disabled { color: #a9b3ab; cursor: default; }
+.cal-day.full { color: #a9b3ab; text-decoration: line-through; background: repeating-linear-gradient(135deg, #f1f3ef 0 4px, transparent 4px 8px); }
+.cal-day.full:not(:disabled) { color: var(--ink-soft); } /* a booked night can still be the morning you leave */
+.cal-day.in-range { background: var(--sage); border-radius: 0; }
+.cal-day.start, .cal-day.end { background: var(--fern); color: var(--white); font-weight: 700; text-decoration: none; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--ink-soft); margin-top: 10px; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend .swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.cal-legend .swatch.chosen { background: var(--fern); }
+.cal-legend .swatch.full { background: repeating-linear-gradient(135deg, #d9ded6 0 3px, #f1f3ef 3px 6px); border: 1px solid var(--lichen); }
+.cal-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 10px 0 0; }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--fern-dark); text-decoration: underline; cursor: pointer; }
+
 /* ---------- footer ---------- */
 .site-footer { background: var(--pine); color: #dbe6d6; padding: 56px 0 40px; margin-top: 0; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }

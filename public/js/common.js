@@ -83,6 +83,38 @@ export function countWeekendNights(checkIn, nights) {
   return count;
 }
 
+// ---------- availability ----------
+// A "night" is named by the date it starts on: a stay from 2027-03-04 to 2027-03-06 uses the nights 03-04 and 03-05.
+
+// Requests with these statuses hold their nights. Declined and archived ones free them.
+export const HOLDING_STATUSES = ['new', 'confirmed'];
+
+export function addDays(iso, days) {
+  return new Date(Date.parse(iso) + days * 86400000).toISOString().slice(0, 10);
+}
+
+export function nightsOf(checkIn, checkOut) {
+  const out = [];
+  for (let d = checkIn; d < checkOut; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+// Nights on which all suites are taken, from a list of booking requests.
+export function fullNights(requests, suiteCount) {
+  const taken = new Map();
+  for (const r of requests) {
+    if (!HOLDING_STATUSES.includes(r.status) || !r.checkIn || !r.checkOut) continue;
+    for (const night of nightsOf(r.checkIn, r.checkOut)) taken.set(night, (taken.get(night) || 0) + 1);
+  }
+  return new Set([...taken].filter(([, n]) => n >= suiteCount).map(([night]) => night));
+}
+
+// The number of suites. Missing or bad values count as 1, so the site never takes more bookings than it can hold.
+export function suiteCountOf(content) {
+  const n = Math.round(Number(content?.site?.suiteCount));
+  return n >= 1 ? n : 1;
+}
+
 // Pick the best price option for a stay length. The option's discount applies to weekday and weekend nights alike.
 // Without checkIn every night is priced as a weekday.
 export function priceFor(plan, nights, checkIn = '') {

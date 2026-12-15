@@ -51,6 +51,15 @@ Each price option has:
 
 A stay gets the option with the highest "From nights" it reaches. The first option sets the plan's minimum stay. For example, if a plan's first option starts at 2 nights, 1-night requests are refused.
 
+## Availability and double bookings
+
+All plans share the same suites. Set how many suites you have in the admin panel (פרטי המקום > מספר הסוויטות). A night is fully booked when that many booking requests with status **חדשה** (new) or **אושרה** (confirmed) include it, whatever plan they are for. Declining or archiving a request frees its nights.
+
+- The booking page shows a calendar with fully booked nights struck through. Guests can't choose a stay that includes one, but they can leave on the morning of a booked night.
+- The server checks again when it saves a request, in the same queue as every other change to the bookings file, so two guests can't both take the last suite on the same night.
+- In the admin panel, moving a declined or archived request back to new or confirmed is refused if its nights have filled up since.
+- `GET /api/availability` returns the fully booked nights (dates only, no guest details).
+
 ## Where things are stored
 
 | What | Where |

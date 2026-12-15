@@ -10,6 +10,7 @@
     "currency": "₪",
     "checkIn": "15:00",
     "checkOut": "11:00",
+    "suiteCount": 2,
     "heroImage": "/images/hero-valley.svg"
   },
   "highlights": [
