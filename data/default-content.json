@@ -80,15 +80,17 @@
           "id": "rv1",
           "label": "לילה אחד",
           "minNights": 1,
-          "discountPercent": 0,
-          "note": ""
+          "note": "",
+          "pricePerNight": 800,
+          "weekendPricePerNight": 1000
         },
         {
           "id": "rv2",
           "label": "שני לילות ומעלה",
           "minNights": 1,
-          "discountPercent": 20,
-          "note": "החל מהלילה השני"
+          "note": "החל מהלילה השני",
+          "pricePerNight": 640,
+          "weekendPricePerNight": 800
         }
       ]
     },
@@ -111,15 +113,17 @@
           "id": "vv1",
           "label": "לילה אחד",
           "minNights": 1,
-          "discountPercent": 0,
-          "note": ""
+          "note": "",
+          "pricePerNight": 1000,
+          "weekendPricePerNight": 1200
         },
         {
           "id": "vv4",
           "label": "שני לילות ומעלה",
           "minNights": 2,
-          "discountPercent": 20,
-          "note": "החל מהלילה השני"
+          "note": "החל מהלילה השני",
+          "pricePerNight": 800,
+          "weekendPricePerNight": 960
         }
       ]
     }

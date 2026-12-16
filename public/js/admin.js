@@ -202,7 +202,7 @@ function renderPlans() {
     head('מסלולים ומחירים', 'לכל מסלול יש מחיר בסיס ללילה, ואפשרויות מחיר לשהות ארוכה יותר.',
       h('button', { class: 'btn btn-small', type: 'button', onclick: () => {
         const plan = { id: newId(), name: 'מסלול חדש', summary: '', description: '', image: draft.gallery[0]?.url || '', maxGuests: 2, pricePerNight: 1000, includes: [],
-          priceOptions: [{ id: newId(), label: 'לילה אחד', minNights: 1, discountPercent: 0, note: '' }] };
+          priceOptions: [{ id: newId(), label: 'לילה אחד', minNights: 1, pricePerNight: 0, weekendPricePerNight: 0, note: '' }] };
         draft.plans.push(plan);
         openPlans.add(plan.id);
         rerender();
@@ -217,9 +217,9 @@ function renderPlans() {
           h('div', { class: 'grid-2' },
             field('שם המסלול', p.name, (v) => { p.name = v; }),
             field('תקציר', p.summary, (v) => { p.summary = v; }, { hint: 'מופיע בדף הבית.' }),
-            field(`מחיר בסיס ללילה (${cur})`, p.pricePerNight, (v) => { p.pricePerNight = v; updatePreviews(); }, { type: 'number', min: 0, step: 10, hint: 'ללילות ראשון עד רביעי.' }),
-            field(`מחיר ללילה בסוף שבוע (${cur})`, p.weekendPricePerNight || '', (v) => { p.weekendPricePerNight = v; updatePreviews(); },
-              { type: 'number', min: 0, step: 10, placeholder: String(p.pricePerNight), hint: 'ללילות חמישי, שישי ושבת. השאירו ריק כדי להשתמש במחיר הבסיס.' }),
+            field(`מחיר רגיל ללילה (${cur})`, p.pricePerNight, (v) => { p.pricePerNight = v; updatePreviews(); }, { type: 'number', min: 0, step: 10, hint: 'ללילות ראשון עד רביעי.' }),
+            field(`מחיר רגיל ללילה בסוף שבוע ובערב חג (${cur})`, p.weekendPricePerNight || '', (v) => { p.weekendPricePerNight = v; updatePreviews(); },
+              { type: 'number', min: 0, step: 10, placeholder: String(p.pricePerNight), hint: 'ללילות חמישי, שישי ושבת, ולליל ערב חג. השאירו ריק כדי להשתמש במחיר הרגיל.' }),
             field('מספר אורחים מקסימלי', p.maxGuests, (v) => { p.maxGuests = v; }, { type: 'number', min: 1, max: 20 })),
           field('תיאור', p.description, (v) => { p.description = v; }, { multiline: true, rows: 3 }),
           field('מה כלול במסלול', p.includes.join('\n'), (v) => { p.includes = v.split('\n').map((x) => x.trim()).filter(Boolean); }, { multiline: true, rows: 6, hint: 'פריט אחד בכל שורה.' }),
@@ -233,35 +233,37 @@ function renderPlans() {
             : h('p', { class: 'hint' }, 'הוסיפו תמונות בלשונית "תמונות", ואז בחרו אחת כאן.'),
 
           h('h3', {}, 'אפשרויות מחיר'),
-          h('p', { class: 'hint' }, 'כל שהות מקבלת את האפשרות עם מספר הלילות הגבוה ביותר שהיא מגיעה אליו. האפשרות הראשונה קובעת את השהות המינימלית.'),
+          h('p', { class: 'hint' }, `לכל אפשרות יש מחיר קבוע ללילה: אחד לאמצע השבוע ואחד לסוף השבוע ולערבי חג. כל שהות מקבלת את האפשרות עם מספר הלילות הגבוה ביותר שהיא מגיעה אליו, והאפשרות הראשונה קובעת את השהות המינימלית. מחיר ריק = המחיר הרגיל של המסלול.`),
           h('table', { class: 'options-table' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'שם'), h('th', {}, 'החל מכמה לילות'), h('th', {}, 'הנחה (%)'), h('th', {}, 'הערה (לא חובה)'), h('th', {}, 'ללילה'), h('th', {}, h('span', { class: 'visually-hidden' }, 'הסרה')))),
+            h('thead', {}, h('tr', {}, h('th', {}, 'שם'), h('th', {}, 'החל מכמה לילות'), h('th', {}, `ללילה, א׳–ד׳ (${cur})`), h('th', {}, `ללילה, סופ״ש וערב חג (${cur})`), h('th', {}, 'הערה (לא חובה)'), h('th', {}, h('span', { class: 'visually-hidden' }, 'הסרה')))),
             h('tbody', {}, ...p.priceOptions.map((o, oi) => {
-              const preview = h('td', { class: 'preview', 'data-preview': '' });
-              const update = () => {
-                const factor = 1 - (Number(o.discountPercent) || 0) / 100;
-                preview.replaceChildren(money(p.pricePerNight * factor, cur),
-                  hasWeekendPrice(p) ? h('span', { class: 'weekend' }, `סוף שבוע: ${money(weekendPrice(p) * factor, cur)}`) : '');
-              };
-              preview.update = update; update();
               const inp = (key, attrs) => {
-                const el = h('input', { value: o[key], 'aria-label': attrs.label, ...attrs, label: null });
-                el.addEventListener('input', () => { o[key] = attrs.type === 'number' ? Number(el.value) : el.value; update(); markDirty(); });
+                const el = h('input', { value: attrs.type === 'number' && key !== 'minNights' ? (o[key] || '') : o[key], 'aria-label': attrs.label, ...attrs, label: null });
+                el.addEventListener('input', () => { o[key] = attrs.type === 'number' ? Number(el.value) : el.value; markDirty(); });
                 el.addEventListener('change', () => { if (key === 'minNights') { p.priceOptions.sort((a, b) => a.minNights - b.minNights); rerender(); } });
+                return el;
+              };
+              // Empty price fields show the plan's regular price, and follow it while it is edited.
+              const priceInput = (key, label, fallback) => {
+                const el = inp(key, { label, type: 'number', min: 0, step: 10, 'data-preview': '' });
+                el.update = () => { el.placeholder = String(fallback()); };
+                el.update();
                 return el;
               };
               return h('tr', {},
                 h('td', {}, inp('label', { label: 'שם האפשרות', placeholder: 'למשל: שני לילות' })),
                 h('td', {}, inp('minNights', { label: 'החל מכמה לילות', type: 'number', min: 1, max: 60 })),
-                h('td', {}, inp('discountPercent', { label: 'אחוז הנחה', type: 'number', min: 0, max: 90, step: 1 })),
+                h('td', {}, priceInput('pricePerNight', `מחיר ללילה באמצע השבוע, ${o.label || 'אפשרות'}`, () => p.pricePerNight)),
+                h('td', {}, priceInput('weekendPricePerNight', `מחיר ללילה בסוף שבוע ובערב חג, ${o.label || 'אפשרות'}`, () => weekendPrice(p))),
                 h('td', { class: 'note-cell' }, inp('note', { label: 'הערה', placeholder: 'לא חובה' })),
-                preview,
                 h('td', {}, h('button', { class: 'btn btn-danger btn-small', type: 'button', onclick: () => { p.priceOptions.splice(oi, 1); rerender(); } }, 'הסרה')));
             }))),
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', style: 'margin-top: 10px', onclick: () => {
             const last = p.priceOptions.at(-1);
             const n = last ? last.minNights + 1 : 1;
-            p.priceOptions.push({ id: newId(), label: `${nightsText(n)} ומעלה`, minNights: n, discountPercent: last ? Math.min(90, last.discountPercent + 5) : 0, note: '' });
+            // Start from the previous option's prices; the admin lowers them as they like.
+            p.priceOptions.push({ id: newId(), label: `${nightsText(n)} ומעלה`, minNights: n,
+              pricePerNight: last?.pricePerNight || 0, weekendPricePerNight: last?.weekendPricePerNight || 0, note: '' });
             rerender();
           } }, 'הוספת אפשרות מחיר'),
 
@@ -325,13 +327,15 @@ function renderRequests() {
         h('article', { class: `request status-${r.status}` },
           h('div', {},
             h('h3', {}, `${r.name}, ${r.planName}`),
-            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע)` : ''}, ${guestsText(r.guests)}`),
+            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע או בערב חג)` : ''}, ${guestsText(r.guests)}`),
             h('p', {}, r.phone && h('a', { href: `tel:${r.phone}`, dir: 'ltr' }, r.phone), r.phone && r.email ? ', ' : '', r.email && h('a', { href: `mailto:${r.email}`, dir: 'ltr' }, r.email)),
             h('p', { class: 'hint' }, `התקבלה ב-${new Date(r.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`),
             whatsappLine(r)),
           h('div', {},
             h('p', { class: 'money' }, money(r.estimatedTotal, r.currency)),
-            h('p', { class: 'hint', style: 'text-align:end' }, r.discountPercent ? `${r.priceOption}, ${r.discountPercent}% הנחה` : r.priceOption || 'מחיר רגיל'),
+            h('p', { class: 'hint', style: 'text-align:end' }, r.saving ? `${r.priceOption}, חיסכון של ${money(r.saving, r.currency)}`
+              : r.discountPercent ? `${r.priceOption}, ${r.discountPercent}% הנחה` // requests saved before fixed prices
+                : r.priceOption || 'מחיר רגיל'),
             h('div', { class: 'controls' },
               h('select', { 'aria-label': `סטטוס הבקשה של ${r.name}`, onchange: async (e) => {
                 try { Object.assign(r, await api(`/api/booking-requests/${r.id}`, { method: 'PATCH', body: { status: e.target.value } })); render(); toast(`הסטטוס עודכן: ${STATUS_LABELS[r.status]}`); }

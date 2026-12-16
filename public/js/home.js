@@ -46,7 +46,7 @@ function render(content) {
       h('h3', {}, p.name),
       h('p', {}, p.summary),
       h('p', { class: 'from' },
-        best.discount ? `${money(p.pricePerNight, site.currency)} ללילה, ועד ${money(best.perNight, site.currency)} ללילה בשהות ארוכה`
+        best.perNight < p.pricePerNight ? `${money(p.pricePerNight, site.currency)} ללילה, ועד ${money(best.perNight, site.currency)} ללילה בשהות ארוכה`
           : `${money(p.pricePerNight, site.currency)} ללילה`,
         hasWeekendPrice(p) ? ` (${money(weekendPrice(p), site.currency)} בסוף שבוע)` : ''));
   }));

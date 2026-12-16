@@ -36,9 +36,11 @@ With `NODE_ENV=production` the server refuses to start without `ADMIN_PASSWORD`,
 
 ## How pricing works
 
-Each plan has a **base price per night**, an optional **weekend price per night**, and a list of **price options**.
+Each plan has a **regular price per night**, an optional **regular weekend price per night**, and a list of **price options**.
 
-Nights that start on a Thursday, Friday or Saturday cost the weekend price. All other nights cost the base price. Leave the weekend price empty to charge the base price every night. To change which nights count as the weekend, edit `WEEKEND_DAYS` in `public/js/common.js` (0 = Sunday).
+Weekend prices apply to nights that start on a Thursday, Friday or Saturday, and to holiday eves. All other nights cost the weekday price. Leave the weekend price empty to charge the same price every night. To change which days count as the weekend, edit `WEEKEND_DAYS` in `public/js/common.js` (0 = Sunday).
+
+Holiday eves are worked out from the Hebrew calendar built into the browser and Node, so they are right every year. They follow the holidays as kept in Israel: Rosh Hashana (its eve, and the night between its two days), Yom Kippur, Sukkot, Simchat Torah, Pesach, the seventh day of Pesach and Shavuot. The calendar on the booking page marks them with a dot. To change the list, edit `HOLIDAY_EVES` in `public/js/common.js`.
 
 Each price option has:
 
@@ -46,10 +48,13 @@ Each price option has:
 | --- | --- |
 | Name | Shown to guests, for example "Three nights or more" |
 | From nights | The option applies when the stay is at least this many nights |
-| Discount % | Taken off both the base price and the weekend price per night |
+| Price per night, Sun–Wed | The fixed price of a weekday night with this option. Empty means the plan's regular price |
+| Price per night, weekend and holiday eve | The fixed price of a weekend or holiday-eve night with this option. Empty means the plan's regular weekend price |
 | Note | Optional extra shown under the option, for example "Late check-out included" |
 
-A stay gets the option with the highest "From nights" it reaches. The first option sets the plan's minimum stay. For example, if a plan's first option starts at 2 nights, 1-night requests are refused.
+A stay gets the option with the highest "From nights" it reaches, and every night of the stay is charged that option's prices. The first option sets the plan's minimum stay. For example, if a plan's first option starts at 2 nights, 1-night requests are refused. The booking page shows how much the guest saves compared with the plan's regular prices.
+
+Content saved before fixed prices used a discount percentage per option. The server turns those into fixed prices when it reads them, so nothing changes for guests until you edit the prices.
 
 ## Availability and double bookings
 

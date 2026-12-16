@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { priceFor, dateText, nightsText, money, fullNights, nightsOf, suiteCountOf, addDays, HOLDING_STATUSES } from './public/js/common.js';
+import { priceFor, upgradePlan, dateText, nightsText, money, fullNights, nightsOf, suiteCountOf, addDays, HOLDING_STATUSES } from './public/js/common.js';
 import { whatsappEnabled, toWhatsAppNumber, sendBookingTemplate } from './whatsapp.js';
 
 // Load .env if present (Node 20.12+).
@@ -70,9 +70,9 @@ function updateJson(file, fallback, change) {
 }
 
 async function getContent() {
-  const content = await readJson(CONTENT_FILE, null);
-  if (content) return content;
-  return readJson(DEFAULT_CONTENT_FILE, {});
+  const content = (await readJson(CONTENT_FILE, null)) || (await readJson(DEFAULT_CONTENT_FILE, {}));
+  (content.plans || []).forEach(upgradePlan); // older content used discount percentages
+  return content;
 }
 
 // ---------- sessions (in memory) ----------
@@ -180,7 +180,8 @@ function cleanContent(input = {}) {
         id: id(o.id),
         label: str(o.label, 80),
         minNights: Math.round(num(o.minNights, 1, 60)),
-        discountPercent: num(o.discountPercent, 0, 90),
+        pricePerNight: Math.round(num(o.pricePerNight, 0)),        // 0 = the plan's base price
+        weekendPricePerNight: Math.round(num(o.weekendPricePerNight, 0)), // 0 = the plan's weekend price
         note: str(o.note, 160),
       })).sort((a, b) => a.minNights - b.minNights),
     })),
@@ -315,7 +316,7 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const quote = priceFor(plan, nights, checkIn);
     if (nights < quote.minStay) return res.status(400).json({ error: `במסלול "${plan.name}" נדרשת שהות של ${quote.minStay} לילות לפחות.` });
 
-    const { option, discount } = quote;
+    const { option } = quote;
     const total = Math.round(quote.total);
 
     const entry = {
@@ -330,7 +331,7 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       weekendNights: quote.weekendNights,
       guests: Math.round(num(b.guests, 1, plan.maxGuests || 20)),
       priceOption: option ? option.label : '',
-      discountPercent: discount,
+      saving: Math.round(quote.saving), // compared with the plan's regular prices
       estimatedTotal: total,
       currency: content.site?.currency || '₪',
       name,

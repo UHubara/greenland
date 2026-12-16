@@ -72,13 +72,42 @@ export function hasWeekendPrice(plan) {
   return weekendPrice(plan) !== plan.pricePerNight;
 }
 
-// How many of the nights starting on checkIn (YYYY-MM-DD) are weekend nights.
+// ---------- Jewish holidays ----------
+// Nights that start on a holiday eve cost the weekend price, like Saturday night.
+// Dates come from the Hebrew calendar built into the browser and Node (Intl), so they are right every year.
+// Holidays as kept in Israel (one day each, Rosh Hashana two).
+const HOLIDAY_EVES = {
+  'Elul 29': 'ערב ראש השנה',
+  'Tishri 1': 'ראש השנה',          // the night between the two days of Rosh Hashana
+  'Tishri 9': 'ערב יום כיפור',
+  'Tishri 14': 'ערב סוכות',
+  'Tishri 21': 'ערב שמחת תורה',
+  'Nisan 14': 'ערב פסח',
+  'Nisan 20': 'ערב שביעי של פסח',
+  'Sivan 5': 'ערב שבועות',
+};
+const hebrewDate = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+// The holiday whose eve is this date (YYYY-MM-DD), or ''.
+export function holidayEve(iso) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const parts = Object.fromEntries(hebrewDate.formatToParts(t).map((p) => [p.type, p.value]));
+  return HOLIDAY_EVES[`${parts.month} ${parts.day}`] || '';
+}
+
+// Does the night starting on this date cost the weekend price (Thursday, Friday, Saturday or a holiday eve)?
+export function isWeekendNight(iso) {
+  return WEEKEND_DAYS.includes(new Date(Date.parse(iso)).getUTCDay()) || Boolean(holidayEve(iso));
+}
+
+// How many of the nights starting on checkIn (YYYY-MM-DD) cost the weekend price.
 export function countWeekendNights(checkIn, nights) {
   const start = Date.parse(checkIn);
   if (!Number.isFinite(start)) return 0;
   let count = 0;
   for (let i = 0; i < nights; i++) {
-    if (WEEKEND_DAYS.includes(new Date(start + i * 86400000).getUTCDay())) count++;
+    if (isWeekendNight(new Date(start + i * 86400000).toISOString().slice(0, 10))) count++;
   }
   return count;
 }
@@ -115,22 +144,48 @@ export function suiteCountOf(content) {
   return n >= 1 ? n : 1;
 }
 
-// Pick the best price option for a stay length. The option's discount applies to weekday and weekend nights alike.
+// ---------- price options ----------
+// Each price option has its own fixed prices per night: pricePerNight (Sunday to Wednesday)
+// and weekendPricePerNight (Thursday to Saturday and holiday eves). Empty (0) means the plan's own price.
+
+// An option's two nightly prices.
+export function optionPrices(plan, option) {
+  const weekday = option?.pricePerNight > 0 ? option.pricePerNight : plan.pricePerNight;
+  const weekend = option?.weekendPricePerNight > 0 ? option.weekendPricePerNight
+    : option?.pricePerNight > 0 && !hasWeekendPrice(plan) ? weekday // no separate weekend price anywhere
+      : weekendPrice(plan);
+  return { weekday, weekend };
+}
+
+// Older content stored a discount percentage per option. Turn it into fixed prices.
+export function upgradePlan(plan) {
+  for (const o of plan.priceOptions || []) {
+    if (o.discountPercent !== undefined && !(o.pricePerNight > 0)) {
+      const factor = 1 - (Number(o.discountPercent) || 0) / 100;
+      o.pricePerNight = Math.round(plan.pricePerNight * factor);
+      o.weekendPricePerNight = hasWeekendPrice(plan) ? Math.round(weekendPrice(plan) * factor) : 0;
+    }
+    delete o.discountPercent;
+  }
+  return plan;
+}
+
+// Price a stay: the option with the highest "from nights" the stay reaches sets the nightly prices.
 // Without checkIn every night is priced as a weekday.
 export function priceFor(plan, nights, checkIn = '') {
   const options = [...(plan.priceOptions || [])].sort((a, b) => a.minNights - b.minNights);
   const minStay = options.length ? options[0].minNights : 1;
   const option = [...options].reverse().find((o) => nights >= o.minNights) || null;
-  const discount = option ? option.discountPercent : 0;
-  const factor = 1 - discount / 100;
+  const { weekday, weekend } = optionPrices(plan, option);
   const weekendNights = countWeekendNights(checkIn, nights);
   const weekdayNights = nights - weekendNights;
-  const full = plan.pricePerNight * weekdayNights + weekendPrice(plan) * weekendNights;
+  const full = plan.pricePerNight * weekdayNights + weekendPrice(plan) * weekendNights; // at the plan's regular prices
+  const total = weekday * weekdayNights + weekend * weekendNights;
   return {
-    option, discount, minStay, weekdayNights, weekendNights, full,
-    perNight: plan.pricePerNight * factor,
-    weekendPerNight: weekendPrice(plan) * factor,
-    total: full * factor,
+    option, minStay, weekdayNights, weekendNights, full, total,
+    perNight: weekday,
+    weekendPerNight: weekend,
+    saving: Math.max(0, full - total),
   };
 }
 

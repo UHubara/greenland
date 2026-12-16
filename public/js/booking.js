@@ -1,4 +1,4 @@
-import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, weekendPrice, hasWeekendPrice, addDays, nightsOf } from './common.js';
+import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, hasWeekendPrice, addDays, nightsOf, optionPrices, holidayEve } from './common.js';
 
 const picker = document.getElementById('plan-picker');
 const detail = document.getElementById('plan-detail');
@@ -24,6 +24,9 @@ async function loadAvailability() {
     fullNights = new Set(list);
   } catch { /* the server checks again when the request is sent */ }
 }
+
+// Holiday eves within a stay, by name.
+const holidaysIn = (from, to) => (from && to ? nightsOf(from, to).map(holidayEve).filter(Boolean) : []);
 
 function minStayOf(plan) { return priceFor(plan, 1).minStay; }
 const isFree = (from, to) => nightsOf(from, to).every((n) => !fullNights.has(n));
@@ -73,20 +76,22 @@ function renderCalendar(plan) {
   for (let i = 0; i < lead; i++) days.push(h('span', { class: 'cal-blank', 'aria-hidden': 'true' }));
   for (let day = first; day < shiftMonth(first, 1); day = addDays(day, 1)) {
     const full = fullNights.has(day);
+    const holiday = holidayEve(day);
     const asOut = canCheckOut(day, plan);
     const usable = asOut || canCheckIn(day, plan);
     const start = day === state.checkIn;
     const end = day === state.checkOut;
     const inRange = state.checkIn && state.checkOut && day > state.checkIn && day < state.checkOut;
-    const label = [longDate(day),
+    const label = [longDate(day), holiday,
       start && 'תאריך הגעה', end && 'תאריך עזיבה',
       full && (asOut ? 'הלילה תפוס, אפשר לעזוב בבוקר' : 'תפוס'),
       !usable && !full && day >= today && 'לא זמין'].filter(Boolean).join(', ');
     days.push(h('button', {
       type: 'button',
-      class: ['cal-day', full && 'full', start && 'start', end && 'end', inRange && 'in-range', day === today && 'today'].filter(Boolean).join(' '),
+      class: ['cal-day', full && 'full', holiday && 'holiday', start && 'start', end && 'end', inRange && 'in-range', day === today && 'today'].filter(Boolean).join(' '),
       'data-date': day,
       'aria-label': label,
+      title: holiday || null,
       'aria-pressed': String(start || end),
       disabled: !usable && !start && !end,
       onclick: () => pickDay(day, plan),
@@ -109,7 +114,8 @@ function renderCalendar(plan) {
       ...days),
     h('div', { class: 'cal-legend' },
       h('span', {}, h('i', { class: 'swatch chosen' }), 'התאריכים שבחרתם'),
-      h('span', {}, h('i', { class: 'swatch full' }), 'תפוס')),
+      h('span', {}, h('i', { class: 'swatch full' }), 'תפוס'),
+      h('span', {}, h('i', { class: 'swatch holiday' }), 'ערב חג (מחיר סוף שבוע)')),
     h('p', { class: 'cal-summary' },
       h('span', {}, 'הגעה: ', h('strong', {}, state.checkIn ? dateText(state.checkIn) : '—')),
       h('span', {}, 'עזיבה: ', h('strong', {}, state.checkOut ? dateText(state.checkOut) : choosingOut ? 'בחרו בלוח' : '—')),
@@ -148,17 +154,16 @@ function selectPlan(id, updateHash) {
 
 function priceRows(plan, activeOptionId) {
   const cur = content.site.currency;
-  const options = plan.priceOptions.length ? plan.priceOptions : [{ id: 'base', label: 'ללילה', minNights: 1, discountPercent: 0, note: '' }];
-  const weekend = hasWeekendPrice(plan);
+  const options = plan.priceOptions.length ? plan.priceOptions : [{ id: 'base', label: 'ללילה', minNights: 1, note: '' }];
   return options.map((o) => {
-    const factor = 1 - o.discountPercent / 100;
-    const perNight = plan.pricePerNight * factor;
+    const { weekday, weekend } = optionPrices(plan, o);
+    const saving = plan.pricePerNight - weekday;
     return h('tr', { class: o.id === activeOptionId ? 'active' : '' },
       h('td', {}, o.label || nightsText(o.minNights), o.note && h('span', { class: 'note' }, o.note)),
-      h('td', { class: 'num' }, money(perNight, cur),
-        weekend && h('span', { class: 'note' }, `${money(weekendPrice(plan) * factor, cur)} בסוף שבוע`)),
-      h('td', { class: 'num hide-sm' }, o.discountPercent ? h('span', { class: 'save' }, `${o.discountPercent}% הנחה`) : 'מחיר רגיל'),
-      h('td', { class: 'num hide-sm' }, `${money(perNight * o.minNights, cur)} ${forNights(o.minNights)}`));
+      h('td', { class: 'num' }, money(weekday, cur),
+        weekend !== weekday && h('span', { class: 'note' }, `${money(weekend, cur)} בסוף שבוע ובערב חג`)),
+      h('td', { class: 'num hide-sm' }, saving > 0 ? h('span', { class: 'save' }, `חוסכים ${money(saving, cur)} ללילה`) : 'מחיר רגיל'),
+      h('td', { class: 'num hide-sm' }, `${money(weekday * o.minNights, cur)} ${forNights(o.minNights)}`));
   });
 }
 
@@ -186,19 +191,22 @@ function renderDetail() {
 
     quote && !tooShort
       ? h('div', { class: 'quote' },
-        ...(quote.weekendNights && hasWeekendPrice(plan)
+        // The prices actually charged, from the stay's price option.
+        ...(quote.weekendNights && quote.weekendPerNight !== quote.perNight
           ? [
-            quote.weekdayNights ? h('span', {}, `${nightsText(quote.weekdayNights)} באמצע השבוע × ${money(plan.pricePerNight, cur)}`) : null,
-            quote.weekdayNights ? h('span', { class: 'num' }, money(plan.pricePerNight * quote.weekdayNights, cur)) : null,
-            h('span', {}, `${nightsText(quote.weekendNights)} בסוף שבוע × ${money(weekendPrice(plan), cur)}`),
-            h('span', { class: 'num' }, money(weekendPrice(plan) * quote.weekendNights, cur)),
+            quote.weekdayNights ? h('span', {}, `${nightsText(quote.weekdayNights)} באמצע השבוע × ${money(quote.perNight, cur)}`) : null,
+            quote.weekdayNights ? h('span', { class: 'num' }, money(quote.perNight * quote.weekdayNights, cur)) : null,
+            h('span', {}, `${nightsText(quote.weekendNights)} בסוף שבוע או בערב חג × ${money(quote.weekendPerNight, cur)}`),
+            h('span', { class: 'num' }, money(quote.weekendPerNight * quote.weekendNights, cur)),
           ]
           : [
-            h('span', {}, `${nightsText(nights)} × ${money(plan.pricePerNight, cur)}`),
-            h('span', { class: 'num' }, money(quote.full, cur)),
+            h('span', {}, `${nightsText(nights)} × ${money(quote.perNight, cur)}`),
+            h('span', { class: 'num' }, money(quote.total, cur)),
           ]),
-        quote.discount ? h('span', {}, `${quote.option.label} (${quote.discount}% הנחה)`) : null,
-        quote.discount ? h('span', { class: 'num' }, `חוסכים ${money(quote.full - quote.total, cur)}`) : null,
+        quote.saving > 0 ? h('span', {}, `מחיר "${quote.option.label}"`) : null,
+        quote.saving > 0 ? h('span', { class: 'num save' }, `חוסכים ${money(quote.saving, cur)}`) : null,
+        ...(hasWeekendPrice(plan) ? holidaysIn(state.checkIn, state.checkOut) : [])
+          .map((name) => h('span', { class: 'holiday-note' }, `${name}: הלילה במחיר סוף שבוע`)),
         h('strong', {}, 'סה״כ'),
         h('span', { class: 'total' }, money(quote.total, cur)))
       : h('p', { class: tooShort ? 'notice error' : 'notice' },
@@ -264,7 +272,7 @@ function renderDetail() {
       h('p', {}, plan.description || plan.summary),
       h('h3', { style: 'margin-top: 28px' }, 'מחירים'),
       h('table', { class: 'price-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'משך השהות'), h('th', { class: 'num' }, 'ללילה'), h('th', { class: 'num hide-sm' }, 'הנחה'), h('th', { class: 'num hide-sm' }, 'מחיר לדוגמה'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'משך השהות'), h('th', { class: 'num' }, 'ללילה'), h('th', { class: 'num hide-sm' }, 'חיסכון'), h('th', { class: 'num hide-sm' }, 'מחיר לדוגמה'))),
         h('tbody', {}, ...priceRows(plan, quote?.option?.id))),
       form),
   );
