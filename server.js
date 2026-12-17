@@ -154,6 +154,7 @@ function cleanContent(input = {}) {
       checkIn: str(site.checkIn, 20),
       checkOut: str(site.checkOut, 20),
       suiteCount: Math.round(num(site.suiteCount, 1, 50)),
+      policy: str(site.policy, 6000), // shown in a popup the guest must approve before a booking is sent
       heroImage: imageUrl(site.heroImage),
     },
     highlights: (Array.isArray(input.highlights) ? input.highlights : []).slice(0, 12).map((h) => ({
@@ -313,6 +314,9 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
     const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
     if (!(nights >= 1 && nights <= 60)) return res.status(400).json({ error: 'תאריך העזיבה צריך להיות בין לילה אחד ל-60 לילות אחרי תאריך ההגעה.' });
 
+    const policy = str(content.site?.policy, 6000);
+    if (policy && b.policyAccepted !== true) return res.status(400).json({ error: 'יש לאשר את מדיניות המקום לפני שליחת הבקשה.' });
+
     const quote = priceFor(plan, nights, checkIn);
     if (nights < quote.minStay) return res.status(400).json({ error: `במסלול "${plan.name}" נדרשת שהות של ${quote.minStay} לילות לפחות.` });
 
@@ -329,7 +333,6 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       checkOut,
       nights,
       weekendNights: quote.weekendNights,
-      guests: Math.round(num(b.guests, 1, plan.maxGuests || 20)),
       priceOption: option ? option.label : '',
       saving: Math.round(quote.saving), // compared with the plan's regular prices
       estimatedTotal: total,
@@ -338,6 +341,7 @@ app.post('/api/booking-requests', bookingLimiter, async (req, res, next) => {
       email,
       phone,
       message: str(b.message, 1000),
+      policyAccepted: Boolean(policy), // the guest approved the policy shown at the time
       whatsapp: whatsappEnabled ? { status: 'sending' } : { status: 'off' },
     };
     // Check and save in one queued step, so two guests can't both take the last suite on the same night.

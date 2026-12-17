@@ -35,7 +35,8 @@ window.addEventListener('beforeunload', (e) => {
 
 // ---------- form helpers ----------
 
-function field(label, value, onInput, { type = 'text', multiline = false, hint, ...attrs } = {}) {
+// wide: take the full row in a two-column grid, for values that can be long (email, address).
+function field(label, value, onInput, { type = 'text', multiline = false, hint, wide = false, ...attrs } = {}) {
   const fid = `f-${newId()}`;
   const input = multiline
     ? h('textarea', { id: fid, rows: attrs.rows || 4, ...attrs }, value ?? '')
@@ -44,7 +45,7 @@ function field(label, value, onInput, { type = 'text', multiline = false, hint, 
     onInput(type === 'number' ? Number(input.value) : input.value);
     markDirty();
   });
-  return h('div', { class: 'field' }, h('label', { for: fid }, label), input, hint && h('p', { class: 'hint' }, hint));
+  return h('div', { class: wide ? 'field wide' : 'field' }, h('label', { for: fid }, label), input, hint && h('p', { class: 'hint' }, hint));
 }
 
 function move(list, index, delta) {
@@ -108,11 +109,15 @@ function renderDetails() {
         field('שעת כניסה', s.checkIn, set('checkIn'), { placeholder: '15:00', dir: 'ltr' }),
         field('שעת יציאה', s.checkOut, set('checkOut'), { placeholder: '11:00', dir: 'ltr' }),
         field('טלפון', s.phone, set('phone'), { type: 'tel', dir: 'ltr' }),
-        field('אימייל', s.email, set('email'), { type: 'email', dir: 'ltr' }),
-        field('כתובת', s.address, set('address')),
+        field('אימייל', s.email, set('email'), { type: 'email', dir: 'ltr', wide: true }),
+        field('כתובת', s.address, set('address'), { wide: true }),
         field('סמל מטבע', s.currency, set('currency'), { maxlength: 6, hint: 'למשל ₪, $ או €.' }),
         field('מספר הסוויטות', s.suiteCount || 1, set('suiteCount'), { type: 'number', min: 1, max: 50,
           hint: 'כל המסלולים חולקים את הסוויטות האלה. לילה מסומן כתפוס ביומן כשכל הסוויטות בו תפוסות (בקשות חדשות ומאושרות).' }))),
+    h('div', { class: 'box' },
+      h('h2', {}, 'מדיניות המקום'),
+      field('טקסט המדיניות', s.policy, set('policy'), { multiline: true, rows: 10, maxlength: 6000,
+        hint: 'מופיע בחלון קופץ כשאורח שולח בקשת הזמנה. הבקשה נשלחת רק אחרי שהאורח מאשר. השאירו שורה ריקה בין פסקאות. אם השדה ריק, לא יופיע חלון.' })),
     h('div', { class: 'box' },
       h('h2', {}, 'מה יש בכל סוויטה'),
       h('p', { class: 'hint' }, 'נקודות קצרות שמופיעות בדף הבית.'),
@@ -219,8 +224,7 @@ function renderPlans() {
             field('תקציר', p.summary, (v) => { p.summary = v; }, { hint: 'מופיע בדף הבית.' }),
             field(`מחיר רגיל ללילה (${cur})`, p.pricePerNight, (v) => { p.pricePerNight = v; updatePreviews(); }, { type: 'number', min: 0, step: 10, hint: 'ללילות ראשון עד רביעי.' }),
             field(`מחיר רגיל ללילה בסוף שבוע ובערב חג (${cur})`, p.weekendPricePerNight || '', (v) => { p.weekendPricePerNight = v; updatePreviews(); },
-              { type: 'number', min: 0, step: 10, placeholder: String(p.pricePerNight), hint: 'ללילות חמישי, שישי ושבת, ולליל ערב חג. השאירו ריק כדי להשתמש במחיר הרגיל.' }),
-            field('מספר אורחים מקסימלי', p.maxGuests, (v) => { p.maxGuests = v; }, { type: 'number', min: 1, max: 20 })),
+              { type: 'number', min: 0, step: 10, placeholder: String(p.pricePerNight), hint: 'ללילות חמישי, שישי ושבת, ולליל ערב חג. השאירו ריק כדי להשתמש במחיר הרגיל.' })),
           field('תיאור', p.description, (v) => { p.description = v; }, { multiline: true, rows: 3 }),
           field('מה כלול במסלול', p.includes.join('\n'), (v) => { p.includes = v.split('\n').map((x) => x.trim()).filter(Boolean); }, { multiline: true, rows: 6, hint: 'פריט אחד בכל שורה.' }),
 
@@ -327,7 +331,7 @@ function renderRequests() {
         h('article', { class: `request status-${r.status}` },
           h('div', {},
             h('h3', {}, `${r.name}, ${r.planName}`),
-            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע או בערב חג)` : ''}, ${guestsText(r.guests)}`),
+            h('p', {}, `${dateText(r.checkIn)} עד ${dateText(r.checkOut)}, ${nightsText(r.nights)}${r.weekendNights ? ` (${r.weekendNights === 1 ? 'אחד' : r.weekendNights} בסוף שבוע או בערב חג)` : ''}${r.guests ? `, ${guestsText(r.guests)}` : ''}`),
             h('p', {}, r.phone && h('a', { href: `tel:${r.phone}`, dir: 'ltr' }, r.phone), r.phone && r.email ? ', ' : '', r.email && h('a', { href: `mailto:${r.email}`, dir: 'ltr' }, r.email)),
             h('p', { class: 'hint' }, `התקבלה ב-${new Date(r.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`),
             whatsappLine(r)),

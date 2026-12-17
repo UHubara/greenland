@@ -1,11 +1,11 @@
-import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, hasWeekendPrice, addDays, nightsOf, optionPrices, holidayEve } from './common.js';
+import { api, getContent, fillSiteChrome, h, money, priceFor, nightsText, forNights, guestsText, dateText, hasWeekendPrice, addDays, nightsOf, optionPrices, holidayEve, paragraphs } from './common.js';
 
 const picker = document.getElementById('plan-picker');
 const detail = document.getElementById('plan-detail');
 
 let content = null;
 let fullNights = new Set(); // nights on which every suite is taken
-const state = { planId: null, checkIn: '', checkOut: '', guests: 2, contact: {}, month: '', calMessage: '' };
+const state = { planId: null, checkIn: '', checkOut: '', contact: {}, month: '', calMessage: '' };
 
 const MAX_NIGHTS = 60;
 const MONTHS_AHEAD = 18;
@@ -146,7 +146,6 @@ function selectPlan(id, updateHash) {
   state.planId = id;
   const plan = currentPlan();
   keepValidDates(plan);
-  state.guests = Math.min(state.guests, plan.maxGuests || 2);
   if (updateHash) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
   renderPicker();
   renderDetail();
@@ -184,10 +183,6 @@ function renderDetail() {
   const form = h('form', { class: 'booking-box', novalidate: true },
     h('h3', {}, 'בקשת הזמנה'),
     h('fieldset', { class: 'field dates' }, h('legend', {}, 'תאריכים'), renderCalendar(plan)),
-    h('div', { class: 'field-row' },
-      h('div', { class: 'field' }, h('label', { for: 'guests' }, 'מספר אורחים'),
-        h('select', { id: 'guests', name: 'guests', onchange: (e) => { state.guests = Number(e.target.value); } },
-          ...Array.from({ length: plan.maxGuests || 2 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === state.guests }, guestsText(i + 1)))))),
 
     quote && !tooShort
       ? h('div', { class: 'quote' },
@@ -236,8 +231,14 @@ function renderDetail() {
     }
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
+    // The guest must approve the place's policy before the request reaches the admins.
+    const policy = (content.site.policy || '').trim();
+    if (policy && !(await askPolicy(policy))) {
+      btn.disabled = false;
+      return;
+    }
     try {
-      const result = await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id } });
+      const result = await api('/api/booking-requests', { method: 'POST', body: { ...data, planId: plan.id, policyAccepted: Boolean(policy) } });
       const checkIn = state.checkIn;
       Object.assign(state, { contact: {}, checkIn: '', checkOut: '', calMessage: '' });
       loadAvailability(); // these nights may now be full
@@ -290,3 +291,26 @@ Promise.all([getContent(), loadAvailability()]).then(([c]) => {
 }).catch((err) => {
   detail.replaceChildren(h('p', { class: 'notice error' }, `לא הצלחנו לטעון את המסלולים: ${err.message}`));
 });
+
+// Shows the policy in a popup. Resolves true when the guest approves it, false when they close it.
+function askPolicy(text) {
+  return new Promise((resolve) => {
+    const agree = h('input', { type: 'checkbox', id: 'policy-agree' });
+    const approve = h('button', { class: 'btn', type: 'button', disabled: true }, 'מאשר/ת ושליחת הבקשה');
+    const cancel = h('button', { class: 'btn btn-quiet', type: 'button' }, 'ביטול');
+    const dialog = h('dialog', { class: 'policy-dialog', 'aria-labelledby': 'policy-title' },
+      h('h2', { id: 'policy-title' }, 'מדיניות המקום'),
+      h('p', { class: 'hint' }, 'יש לקרוא ולאשר את המדיניות כדי לשלוח את בקשת ההזמנה.'),
+      h('div', { class: 'policy-text', tabindex: 0 }, ...paragraphs(text)),
+      h('label', { class: 'policy-agree' }, agree, ' קראתי את המדיניות ואני מסכים/ה לה'),
+      h('div', { class: 'policy-actions' }, approve, cancel));
+    let approved = false;
+    agree.addEventListener('change', () => { approve.disabled = !agree.checked; });
+    approve.addEventListener('click', () => { approved = true; dialog.close(); });
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(approved); });
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.querySelector('.policy-text').scrollTop = 0;
+  });
+}

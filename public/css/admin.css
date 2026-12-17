@@ -21,6 +21,8 @@ body.admin { background: var(--birch); padding-bottom: 100px; }
 .box { background: var(--white); border: 1px solid var(--sage-deep); border-radius: var(--radius-m); padding: 24px; margin-bottom: 24px; }
 .box h2 { font-size: 1.5rem; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 20px; }
+.grid-2 > .wide { grid-column: 1 / -1; }
+.grid-2:has(> .wide) { grid-auto-flow: row dense; } /* small fields fill the gaps a full-width field leaves */
 
 .row-list { display: grid; gap: 12px; }
 .row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; align-items: start; }
