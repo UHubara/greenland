@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { priceFor, upgradePlan, dateText, nightsText, money, fullNights, nightsOf, suiteCountOf, addDays, HOLDING_STATUSES } from './public/js/common.js';
+import { priceFor, upgradePlan, dateText, nightsText, money, fullNights, takenPerNight, nightsOf, suiteCountOf, addDays, HOLDING_STATUSES } from './public/js/common.js';
 import { whatsappEnabled, toWhatsAppNumber, sendBookingTemplate } from './whatsapp.js';
 
 // Load .env if present (Node 20.12+).
@@ -283,13 +283,22 @@ function takenNights(requests, suiteCount, checkIn, checkOut) {
   return nightsOf(checkIn, checkOut).filter((night) => full.has(night));
 }
 
-// Public: which nights are fully booked, so the calendar can grey them out. Dates only, no guest details.
+// Public: which nights are fully booked (greyed out in the calendar) and how many suites are left on
+// partly booked nights. Dates and counts only, no guest details.
 app.get('/api/availability', async (req, res, next) => {
   try {
     const [content, requests] = await Promise.all([getContent(), readJson(REQUESTS_FILE, [])]);
     const from = addDays(new Date().toISOString().slice(0, 10), -1);
     res.set('Cache-Control', 'no-store');
-    res.json({ fullNights: [...fullNights(requests, suiteCountOf(content))].filter((d) => d >= from).sort() });
+    const suiteCount = suiteCountOf(content);
+    const fullList = [];
+    const freeSuites = {}; // night -> suites still free, only for nights with some bookings
+    for (const [night, n] of [...takenPerNight(requests)].sort()) {
+      if (night < from) continue;
+      if (n >= suiteCount) fullList.push(night);
+      else freeSuites[night] = suiteCount - n;
+    }
+    res.json({ suiteCount, fullNights: fullList, freeSuites });
   } catch (e) { next(e); }
 });
 

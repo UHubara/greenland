@@ -370,3 +370,11 @@ fieldset.dates legend { font-weight: 600; font-size: .95rem; color: var(--pine);
 .policy-agree input { width: 18px; height: 18px; margin: 0; }
 .policy-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .policy-actions .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* Partly booked night: how many suites are left */
+.cal-day.partly { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; }
+.cal-left { font-size: .62rem; font-weight: 700; color: var(--honey); white-space: nowrap; }
+.cal-day.start .cal-left, .cal-day.end .cal-left { color: var(--white); }
+.cal-day.partly.holiday::after { bottom: auto; top: 3px; } /* the count sits where the dot was */
+.cal-legend .swatch-left { font-size: .7rem; font-weight: 700; color: var(--honey); width: 14px; text-align: center; }
+.cal-free { color: var(--fern-dark); font-weight: 600; }

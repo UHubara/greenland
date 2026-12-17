@@ -5,6 +5,8 @@ const detail = document.getElementById('plan-detail');
 
 let content = null;
 let fullNights = new Set(); // nights on which every suite is taken
+let freeSuites = {}; // partly booked nights -> how many suites are still free
+let suiteCount = 1;
 const state = { planId: null, checkIn: '', checkOut: '', contact: {}, month: '', calMessage: '' };
 
 const MAX_NIGHTS = 60;
@@ -20,8 +22,10 @@ const longDate = (iso) => new Intl.DateTimeFormat('he-IL', { weekday: 'long', da
 
 async function loadAvailability() {
   try {
-    const { fullNights: list } = await api('/api/availability');
-    fullNights = new Set(list);
+    const data = await api('/api/availability');
+    fullNights = new Set(data.fullNights);
+    freeSuites = data.freeSuites || {};
+    suiteCount = data.suiteCount || 1;
   } catch { /* the server checks again when the request is sent */ }
 }
 
@@ -30,6 +34,10 @@ const holidaysIn = (from, to) => (from && to ? nightsOf(from, to).map(holidayEve
 
 function minStayOf(plan) { return priceFor(plan, 1).minStay; }
 const isFree = (from, to) => nightsOf(from, to).every((n) => !fullNights.has(n));
+// Suites free on a night, and on every night of a stay.
+const freeOn = (night) => (fullNights.has(night) ? 0 : freeSuites[night] ?? suiteCount);
+const freeFor = (from, to) => Math.min(...nightsOf(from, to).map(freeOn));
+const suitesText = (n) => (n === 1 ? 'סוויטה אחת פנויה' : `${n} סוויטות פנויות`);
 
 // A stay can start on `day` if the plan's minimum stay fits before the next booked night.
 function canCheckIn(day, plan) {
@@ -76,6 +84,8 @@ function renderCalendar(plan) {
   for (let i = 0; i < lead; i++) days.push(h('span', { class: 'cal-blank', 'aria-hidden': 'true' }));
   for (let day = first; day < shiftMonth(first, 1); day = addDays(day, 1)) {
     const full = fullNights.has(day);
+    // Partly booked night: show how many suites are left (not on past days or a chosen check-out morning).
+    const left = !full && day >= today && freeSuites[day];
     const holiday = holidayEve(day);
     const asOut = canCheckOut(day, plan);
     const usable = asOut || canCheckIn(day, plan);
@@ -85,17 +95,18 @@ function renderCalendar(plan) {
     const label = [longDate(day), holiday,
       start && 'תאריך הגעה', end && 'תאריך עזיבה',
       full && (asOut ? 'הלילה תפוס, אפשר לעזוב בבוקר' : 'תפוס'),
+      left && suitesText(left),
       !usable && !full && day >= today && 'לא זמין'].filter(Boolean).join(', ');
     days.push(h('button', {
       type: 'button',
-      class: ['cal-day', full && 'full', holiday && 'holiday', start && 'start', end && 'end', inRange && 'in-range', day === today && 'today'].filter(Boolean).join(' '),
+      class: ['cal-day', full && 'full', left && 'partly', holiday && 'holiday', start && 'start', end && 'end', inRange && 'in-range', day === today && 'today'].filter(Boolean).join(' '),
       'data-date': day,
       'aria-label': label,
       title: holiday || null,
       'aria-pressed': String(start || end),
       disabled: !usable && !start && !end,
       onclick: () => pickDay(day, plan),
-    }, String(Number(day.slice(8)))));
+    }, String(Number(day.slice(8))), left ? h('small', { class: 'cal-left', 'aria-hidden': 'true' }, left === 1 ? '1 פנויה' : `${left} פנויות`) : null));
   }
 
   const nav = (delta, text, disabled) => h('button', {
@@ -114,11 +125,13 @@ function renderCalendar(plan) {
       ...days),
     h('div', { class: 'cal-legend' },
       h('span', {}, h('i', { class: 'swatch chosen' }), 'התאריכים שבחרתם'),
-      h('span', {}, h('i', { class: 'swatch full' }), 'תפוס'),
+      h('span', {}, h('i', { class: 'swatch full' }), suiteCount > 1 ? 'כל הסוויטות תפוסות' : 'תפוס'),
+      suiteCount > 1 && h('span', {}, h('small', { class: 'swatch-left' }, '1'), 'מספר הסוויטות שנשארו פנויות'),
       h('span', {}, h('i', { class: 'swatch holiday' }), 'ערב חג (מחיר סוף שבוע)')),
     h('p', { class: 'cal-summary' },
       h('span', {}, 'הגעה: ', h('strong', {}, state.checkIn ? dateText(state.checkIn) : '—')),
       h('span', {}, 'עזיבה: ', h('strong', {}, state.checkOut ? dateText(state.checkOut) : choosingOut ? 'בחרו בלוח' : '—')),
+      suiteCount > 1 && state.checkIn && state.checkOut && h('span', { class: 'cal-free' }, suitesText(freeFor(state.checkIn, state.checkOut)), ' בתאריכים שבחרתם'),
       (state.checkIn || state.checkOut) && h('button', { type: 'button', class: 'link-btn', onclick: () => {
         state.checkIn = ''; state.checkOut = ''; state.calMessage = ''; renderDetail();
       } }, 'ניקוי')),

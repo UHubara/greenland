@@ -128,14 +128,19 @@ export function nightsOf(checkIn, checkOut) {
   return out;
 }
 
-// Nights on which all suites are taken, from a list of booking requests.
-export function fullNights(requests, suiteCount) {
+// How many suites are taken on each night that has bookings, from a list of booking requests.
+export function takenPerNight(requests) {
   const taken = new Map();
   for (const r of requests) {
     if (!HOLDING_STATUSES.includes(r.status) || !r.checkIn || !r.checkOut) continue;
     for (const night of nightsOf(r.checkIn, r.checkOut)) taken.set(night, (taken.get(night) || 0) + 1);
   }
-  return new Set([...taken].filter(([, n]) => n >= suiteCount).map(([night]) => night));
+  return taken;
+}
+
+// Nights on which all suites are taken.
+export function fullNights(requests, suiteCount) {
+  return new Set([...takenPerNight(requests)].filter(([, n]) => n >= suiteCount).map(([night]) => night));
 }
 
 // The number of suites. Missing or bad values count as 1, so the site never takes more bookings than it can hold.
